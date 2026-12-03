@@ -1,5 +1,9 @@
 # Swift-KaTeX
 
+[![Release](https://img.shields.io/github/v/release/ThorFuchs/Swift-KaTeX)](https://github.com/ThorFuchs/Swift-KaTeX/releases/latest)
+[![CI](https://github.com/ThorFuchs/Swift-KaTeX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ThorFuchs/Swift-KaTeX/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 TeX math for SwiftUI, rendered by the bundled [KaTeX](https://katex.org) 0.19.1 to **vector PDF artwork**.
 
 ## Gallery
@@ -127,7 +131,7 @@ Arbitrary SwiftUI foreground styles, such as gradients, aren't inherited.
 - **KaTeX runs with `trust: false`:** `\href`, `\url` and `\includegraphics` render as text, never as links or loads.
 - Sources are limited to 20,000 Swift characters; KaTeX uses `maxExpand: 1000` and `maxSize: 50`. Waiting in the render queue is limited to 60 seconds. Content-rule compilation, page loading, JavaScript rendering, and PDF creation each have their own 30-second deadline. These are asynchronous operation deadlines, not a process sandbox or a complete resource limit for untrusted input.
 
-## Related project
+## HTML compilation and native artwork
 
 [Swift-MD](https://github.com/ThorFuchs/Swift-MD) has an experimental, opt-in server-side KaTeX adapter. It runs a configured local Node installation and emits MathML for `math` code fences; it does not depend on this Apple-only WebKit package. Its KaTeX settings and input limits differ, so identical output and error handling should not be assumed. Both currently use KaTeX 0.19.1 in their checked-in configurations.
 
@@ -156,3 +160,19 @@ Scripts/update-upstream.sh 0.19.1
 
 - Apache-2.0 for this package.
 - KaTeX is MIT-licensed; see `Licenses/KaTeX-LICENSE` and `NOTICE`.
+
+## Related projects
+
+Independent public libraries in the Swift document and publishing ecosystem. The links describe related capabilities, not mandatory package dependencies.
+
+| Project | Focus |
+| --- | --- |
+| [Swift-GFM](https://github.com/ThorFuchs/Swift-GFM) | GFM parsing, typed Markdown ASTs, source positions and rendering. |
+| [Swift-MD](https://github.com/ThorFuchs/Swift-MD) | Markdown-to-HTML compilation and document export adapters. |
+| [Swift-MD-Adapters](https://github.com/ThorFuchs/Swift-MD-Adapters) | Generated SwiftPM distribution of SwiftMD adapters. |
+| [Swift-HTML](https://github.com/ThorFuchs/Swift-HTML) | HTML parsing, querying and DOM transformation. |
+| [Swift-Highlight](https://github.com/ThorFuchs/Swift-Highlight) | Source-code tokenization, HTML and native text highlighting. |
+| [Swift-Mermaid](https://github.com/ThorFuchs/Swift-Mermaid) | Mermaid diagram rendering and SwiftUI vector PDF/SVG artwork. |
+| [Swift-Math-Engine](https://github.com/ThorFuchs/Swift-Math-Engine) | Native mathematical notation, layout and export engine (in development). |
+| [Swift-Typst](https://github.com/ThorFuchs/Swift-Typst) | Embedded Typst compilation and PDF generation. |
+| [SwiftUI-SpeechWaveform](https://github.com/ThorFuchs/SwiftUI-SpeechWaveform) | Native SwiftUI waveform for read-aloud and audio playback. |
