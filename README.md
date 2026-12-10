@@ -29,7 +29,7 @@ and add the `KaTeX` product to your target. For a SwiftPM package:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ThorFuchs/Swift-KaTeX.git", from: "0.2.1"),
+    .package(url: "https://github.com/ThorFuchs/Swift-KaTeX.git", from: "0.4.0"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [.product(name: "KaTeX", package: "Swift-KaTeX")]),
@@ -52,6 +52,40 @@ try art.png(scale: 3)  // transparent PNG, 3 pixels per point
 
 let mathML = try await KaTeXRenderer.shared.mathML(#"\binom{n}{k}"#)  // one <math> element
 ```
+
+### One formula, every output
+
+`KaTeXOptions` (`strict`, `maxExpand`, `maxSize`, `trust`, `macros`) is shared
+by artwork, MathML and HTML, which all run the same bundled KaTeX through the
+same option mapping. Set it for views with `.mathOptions(_:)`.
+
+```swift
+let options = KaTeXOptions(macros: [#"\RR"#: #"\mathbb{R}"#])
+
+// Artwork is drawn once at a reference size and scaled: no re-render per size.
+let art = try await KaTeXRenderer.shared.render(#"x \in \RR"#, displayMode: false, fontSize: 17, options: options)
+art.widthEm; art.heightEm; art.baselineEm; art.depthEm   // size-independent metrics
+let big = art.scaled(toFontSize: 24)                      // same PDF, new measurements
+
+// Strings from JavaScriptCore, callable from any thread, no WebKit.
+let html = try KaTeXEngine.shared.renderHTML(#"x \in \RR"#, options: options)
+let mathML = try KaTeXEngine.shared.mathML(#"x \in \RR"#, options: options)
+let css = try KaTeXEngine.stylesheet(embeddingFonts: true)   // @font-face with data: URIs
+
+// Many formulas, one WebKit layout round trip per group.
+let results = try await KaTeXRenderer.shared.render(batch: [.init("a^2"), .init(#"\sqrt{b}"#)])
+```
+
+`ArtworkKey` is a content hash (TeX SHA-256, display mode, options digest,
+KaTeX version, RGBA color, reference size, layout revision); `Artwork` is
+`Codable`. Give a renderer your own `ArtworkStore` to share artwork in memory
+and on disk across the app: `KaTeXRenderer.shared.store = myStore`. See the
+DocC guide *Sharing rendered math across outputs*.
+
+Colors are `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()`, `black`, `white`
+or `transparent`; other CSS color names are rejected so that equal colors
+always share one cache key. Parse errors are `KaTeXError.parse(message, position:)`,
+with KaTeX's zero-based UTF-16 offset of the offending token.
 
 The default font size follows Dynamic Type. A `fontSize` passed explicitly is
 a fixed point size; use `@ScaledMetric` in the caller if that size should scale.
@@ -113,7 +147,8 @@ Arbitrary SwiftUI foreground styles, such as gradients, aren't inherited.
 
 ## How it works
 
-- **A shared renderer by default.** One hidden `WKWebView` loads KaTeX from the package's own files, renders one formula at a time, and returns a PDF of the measured box. Results are cached by source, display mode, size and color. Custom renderers have their own hosts and caches.
+- **A shared renderer by default.** One hidden `WKWebView` loads KaTeX from the package's own files, lays formulas out at a 64 pt reference size, and returns a PDF of each measured box with a small margin. Metrics aren't rounded. Each formula is drawn once per color and options and scaled to every size; reference artwork lives in the renderer's `ArtworkStore`. Custom renderers have their own hosts and caches.
+- **Strings without WebKit.** MathML and HTML come from `KaTeXEngine`: the same `katex.min.js` and `render.js` in one long-lived, lock-guarded JavaScriptCore context.
 - **The view draws artwork, not a WebView.** `MathView` draws that PDF natively:
   - it follows the primary text color in light and dark;
   - it scales down to fit;
@@ -127,8 +162,27 @@ Arbitrary SwiftUI foreground styles, such as gradients, aren't inherited.
 
 - **The TeX is data.** It is passed as an argument to the page, never interpolated into script.
 - **Nothing is loaded from the network.** Every `http`/`https` load is blocked, and the CSP allows only the package's own script, styles and fonts.
-- **KaTeX runs with `trust: false`:** `\href`, `\url` and `\includegraphics` render as text, never as links or loads.
-- Sources are limited to 20,000 Swift characters; KaTeX uses `maxExpand: 1000` and `maxSize: 50`. Waiting in the render queue is limited to 60 seconds. Content-rule compilation, page loading, JavaScript rendering, and PDF creation each have their own 30-second deadline. These are asynchronous operation deadlines, not a process sandbox or a complete resource limit for untrusted input.
+- **KaTeX runs with `trust: false` by default:** `\href`, `\url` and `\includegraphics` render as text, never as links or loads. `KaTeXOptions.trust` enables them; artwork still never loads from the network, but HTML from `KaTeXEngine` then contains the source's links and image URLs.
+- Sources are limited to 20,000 Swift characters; KaTeX uses `maxExpand: 1000` and `maxSize: 50` unless `KaTeXOptions` says otherwise. JavaScriptCore calls have no deadline; `maxExpand` and the source limit bound them. Waiting in the render queue is limited to 60 seconds. Content-rule compilation, page loading, JavaScript rendering, and PDF creation each have their own 30-second deadline. These are asynchronous operation deadlines, not a process sandbox or a complete resource limit for untrusted input.
+
+## Benchmark
+
+Run cold, warm, cached, batch and string timings in a release build:
+
+```bash
+SWIFT_KATEX_BENCHMARK=1 swift test -c release --filter Benchmarks
+```
+
+Results on Apple silicon are pending: they haven't been recorded yet.
+
+| Measurement (40 formulas) | Time |
+| --- | --- |
+| Cold first render | pending |
+| Warm, new formula | pending |
+| Cached, same size / new size | pending |
+| Sequential render, per formula | pending |
+| Batch render, per formula | pending |
+| `KaTeXEngine` MathML / HTML, per formula | pending |
 
 ## Related project
 
@@ -158,4 +212,6 @@ Scripts/update-upstream.sh 0.19.1
 ## License
 
 - Apache-2.0 for this package.
-- KaTeX is MIT-licensed; see `Licenses/KaTeX-LICENSE` and `NOTICE`.
+- KaTeX (`katex.min.js`, `katex.min.css`) is MIT-licensed; see `Licenses/KaTeX-LICENSE`.
+- The bundled KaTeX fonts are under the SIL Open Font License 1.1, with a Reserved Font Name per family; see `Licenses/KaTeX-Fonts-OFL-1.1.txt`.
+- `NOTICE` lists every bundled component. An app that ships this package should include both license texts in its acknowledgements.

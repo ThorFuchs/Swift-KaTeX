@@ -7,23 +7,31 @@ import Foundation
 /// ``MathView`` displays the source when rendering fails. Cancellation is
 /// reported separately as `CancellationError`.
 public enum KaTeXError: Error, Sendable, Equatable {
-    /// KaTeX rejected the TeX, for example an undefined control sequence. The message is KaTeX's.
-    case parse(String)
+    /// KaTeX rejected the TeX, for example an undefined control sequence.
+    ///
+    /// The message is KaTeX's. The position, when KaTeX reports one, is the
+    /// zero-based offset of the offending token in the source, counted in
+    /// UTF-16 code units; `String.Index(utf16Offset:in:)` converts it.
+    case parse(String, position: Int?)
     /// The source exceeds `KaTeXRenderer.maximumSourceLength`.
     case tooLong
-    /// The engine failed, timed out, or returned no measurable result.
+    /// The engine failed, timed out, or returned no measurable result, or an
+    /// argument such as the color or font size was invalid.
     ///
     /// The associated string is diagnostic text rather than a stable error code.
     case engine(String)
 }
 
-/// Renders TeX into vector PDF artwork, or into MathML, using an offscreen WebKit view.
+/// Renders TeX into vector PDF artwork using an offscreen WebKit view, and into
+/// MathML or HTML using JavaScriptCore.
 ///
 /// Use ``shared`` for a renderer shared by the app, or create a renderer with
-/// its own host and cache. Each renderer serializes requests and caches artwork
-/// and parse errors by source, layout mode, size, and color. Cache entries may
-/// be evicted; transient engine failures aren't cached. All renderer operations
-/// are main-actor isolated.
+/// its own host, caches and ``ArtworkStore``. Each renderer serializes WebKit
+/// work. A formula is drawn once per color and options at
+/// ``referenceFontSize`` and scaled to every requested size, so changing the
+/// size never renders again. Parse errors are cached too; transient engine
+/// failures aren't. Renderer operations are main-actor isolated, except
+/// ``renderHTML(_:displayMode:options:)``. ``KaTeXEngine`` renders strings from any thread.
 @MainActor public final class KaTeXRenderer {
     /// The renderer used by math views without an injected renderer.
     public static let shared = KaTeXRenderer()
@@ -31,29 +39,105 @@ public enum KaTeXError: Error, Sendable, Equatable {
     public nonisolated static let katexVersion = "0.19.1"
     /// The maximum accepted source length, measured in Swift characters.
     public nonisolated static let maximumSourceLength = 20_000
+    /// The point size at which formulas are drawn before scaling.
+    public nonisolated static let referenceFontSize: CGFloat = 64
+    /// The most formulas laid out in one WebKit round trip.
+    nonisolated static let batchLimit = 32
+
+    /// The engine used for MathML and HTML.
+    public nonisolated let engine: KaTeXEngine
+    /// Where reference artwork is looked up before drawing and saved after.
+    ///
+    /// Replace it before rendering starts to share one memory and disk store
+    /// across the app. Requests already answered from the renderer's own
+    /// request cache don't consult the store.
+    public var store: any ArtworkStore
 
     private let host: WebRenderHost
-    private let cache = ArtworkCache()
-    private let mathMLCache = MathMLCache()
+    private let cache = ResultCache<RequestKey, Artwork>()
+    private let parseFailures = ResultCache<ArtworkKey, Artwork>()
+    private let mathMLCache = ResultCache<StringKey, String>()
 
-    /// Creates a renderer with its own WebKit host and cache.
+    /// Creates a renderer with its own WebKit host and caches.
     ///
-    /// Independent renderers don't share cached results or a rendering queue.
-    public init() {
+    /// Independent renderers don't share a rendering queue. They share
+    /// reference artwork only if they share a store.
+    ///
+    /// - Parameters:
+    ///   - store: Storage for reference artwork; a new in-memory store by default.
+    ///   - engine: The JavaScriptCore engine for MathML and HTML.
+    public init(store: any ArtworkStore = MemoryArtworkStore(), engine: KaTeXEngine = .shared) {
+        self.store = store
+        self.engine = engine
         let page = Bundle.module.url(forResource: "render", withExtension: "html")!
         host = WebRenderHost(page: page, readAccess: page.deletingLastPathComponent())
     }
 
+    // MARK: Artwork
+
+    /// One formula to render with ``render(batch:)``.
+    public struct Request: Hashable, Sendable {
+        /// TeX source without delimiters.
+        public var tex: String
+        /// Whether to use display layout instead of inline layout.
+        public var displayMode: Bool
+        /// The point size of the surrounding text.
+        public var fontSize: CGFloat
+        /// A CSS color in a form ``ArtworkKey/RGBA/init(css:)`` accepts.
+        public var color: String
+        /// The KaTeX options.
+        public var options: KaTeXOptions
+
+        /// Creates a request.
+        ///
+        /// - Parameters:
+        ///   - tex: TeX source without delimiters.
+        ///   - displayMode: Whether to use display layout instead of inline layout.
+        ///   - fontSize: The point size of the surrounding text.
+        ///   - color: A CSS color, normally the resolved primary text color.
+        ///   - options: The KaTeX options.
+        public init(_ tex: String, displayMode: Bool = true, fontSize: CGFloat = 17, color: String = "#000000",
+                    options: KaTeXOptions = .default) {
+            self.tex = tex
+            self.displayMode = displayMode
+            self.fontSize = fontSize
+            self.color = color
+            self.options = options
+        }
+    }
+
+    /// Returns the persistent key for a formula's reference artwork.
+    ///
+    /// - Parameters:
+    ///   - tex: TeX source without delimiters.
+    ///   - displayMode: Whether the source uses display layout.
+    ///   - color: A CSS color in a form ``ArtworkKey/RGBA/init(css:)`` accepts.
+    ///   - options: The KaTeX options.
+    /// - Returns: The key the renderer uses with its ``store``.
+    /// - Throws: ``KaTeXError/engine(_:)`` if the color isn't accepted.
+    public nonisolated static func artworkKey(_ tex: String, displayMode: Bool = true, color: String = "#000000",
+                                              options: KaTeXOptions = .default) throws -> ArtworkKey {
+        guard let rgba = ArtworkKey.RGBA(css: color) else {
+            throw KaTeXError.engine("unsupported color \"\(color)\"; use #rrggbb, #rrggbbaa or rgb()")
+        }
+        return ArtworkKey(tex: tex, displayMode: displayMode, options: options, color: rgba)
+    }
+
     /// Returns a cached result without starting a render.
+    ///
+    /// Only the renderer's in-memory request cache is consulted, not the ``store``.
     ///
     /// - Parameters:
     ///   - tex: The exact TeX source to look up, without delimiters.
     ///   - displayMode: Whether the source uses display layout.
     ///   - fontSize: The point size used for rendering.
     ///   - color: The CSS color used for rendering.
+    ///   - options: The KaTeX options used for rendering.
     /// - Returns: Cached artwork or a parse error, or `nil` if no entry exists.
-    public func cached(_ tex: String, displayMode: Bool = true, fontSize: CGFloat = 17, color: String = "#000000") -> Result<Artwork, any Error>? {
-        cache.value(Self.key(tex, displayMode, fontSize, color))
+    public func cached(_ tex: String, displayMode: Bool = true, fontSize: CGFloat = 17, color: String = "#000000",
+                       options: KaTeXOptions = .default) -> Result<Artwork, any Error>? {
+        guard let key = try? Self.artworkKey(tex, displayMode: displayMode, color: color, options: options) else { return nil }
+        return cache.value(RequestKey(artwork: key, fontSize: fontSize))?.mapError { $0 as any Error }
     }
 
     /// Renders TeX or returns a matching cached result.
@@ -62,31 +146,145 @@ public enum KaTeXError: Error, Sendable, Equatable {
     ///   - tex: TeX source without delimiters.
     ///   - displayMode: block (`\[…\]`, `$$…$$`) or inline layout.
     ///   - fontSize: point size of the surrounding text.
-    ///   - color: a CSS color, normally the resolved primary text color.
-    /// - Returns: A single-page vector PDF and its layout measurements.
+    ///   - color: a CSS color, normally the resolved primary text color, in a
+    ///     form ``ArtworkKey/RGBA/init(css:)`` accepts.
+    ///   - options: The KaTeX options.
+    /// - Returns: A single-page vector PDF and its layout measurements at `fontSize`.
     /// - Throws: ``KaTeXError`` or `CancellationError`. A WebKit operation
     ///   already in flight may take until its deadline to finish after cancellation.
-    public func render(_ tex: String, displayMode: Bool = true, fontSize: CGFloat = 17, color: String = "#000000") async throws -> Artwork {
+    public func render(_ tex: String, displayMode: Bool = true, fontSize: CGFloat = 17, color: String = "#000000",
+                       options: KaTeXOptions = .default) async throws -> Artwork {
         try Task.checkCancellation()
-        guard tex.count <= Self.maximumSourceLength else { throw KaTeXError.tooLong }
-        guard fontSize.isFinite, fontSize > 0 else { throw KaTeXError.engine("fontSize must be finite and positive") }
-        let key = Self.key(tex, displayMode, fontSize, color)
-        if let hit = cache.value(key) { return try hit.get() }
-        let result: Result<Artwork, any Error>
-        do {
-            result = .success(try await draw(tex, displayMode, fontSize, color))
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch let error as KaTeXError {
-            result = .failure(error)
-        } catch {
+        let request = Request(tex, displayMode: displayMode, fontSize: fontSize, color: color, options: options)
+        let results = try await resolve([try prepare(request)])
+        return try results[0].get()
+    }
+
+    /// Renders several formulas with one WebKit round trip per group of formulas.
+    ///
+    /// Cached formulas are answered from the caches and the ``store``. The rest
+    /// are laid out together on the page and measured in one JavaScript call;
+    /// each then gets its own PDF, so no PDF contains another formula's content.
+    /// Results are in request order; one formula's failure doesn't affect the others.
+    ///
+    /// - Parameter batch: The formulas to render.
+    /// - Returns: One result per request.
+    /// - Throws: `CancellationError` only.
+    public func render(batch: [Request]) async throws -> [Result<Artwork, KaTeXError>] {
+        try Task.checkCancellation()
+        var results = [Result<Artwork, KaTeXError>?](repeating: nil, count: batch.count)
+        var prepared: [(index: Int, job: Prepared)] = []
+        for (index, request) in batch.enumerated() {
+            do { prepared.append((index, try prepare(request))) } catch let error as KaTeXError { results[index] = .failure(error) }
+        }
+        let resolved = try await resolve(prepared.map(\.job))
+        for (entry, result) in zip(prepared, resolved) { results[entry.index] = result }
+        return results.map { $0! }
+    }
+
+    private struct Prepared {
+        let request: Request
+        let key: ArtworkKey
+        let css: String
+        var requestKey: RequestKey { RequestKey(artwork: key, fontSize: request.fontSize) }
+    }
+
+    private func prepare(_ request: Request) throws -> Prepared {
+        guard request.tex.count <= Self.maximumSourceLength else { throw KaTeXError.tooLong }
+        guard request.fontSize.isFinite, request.fontSize > 0 else { throw KaTeXError.engine("fontSize must be finite and positive") }
+        try request.options.validate()
+        let key = try Self.artworkKey(request.tex, displayMode: request.displayMode, color: request.color, options: request.options)
+        return Prepared(request: request, key: key, css: key.color.css)
+    }
+
+    /// Answers each job from the request cache, the parse-failure cache, the store, or by drawing.
+    private func resolve(_ jobs: [Prepared]) async throws -> [Result<Artwork, KaTeXError>] {
+        var results = [Result<Artwork, KaTeXError>?](repeating: nil, count: jobs.count)
+        var references: [ArtworkKey: Result<Artwork, KaTeXError>] = [:]
+        var missing: [Prepared] = []
+        for (index, job) in jobs.enumerated() {
+            if let hit = cache.value(job.requestKey) { results[index] = hit; continue }
+            if references[job.key] != nil || missing.contains(where: { $0.key == job.key }) { continue }
+            if let failure = parseFailures.value(job.key) { references[job.key] = failure; continue }
+            if let stored = await store.artwork(for: job.key) {
+                references[job.key] = .success(stored)
+            } else {
+                missing.append(job)
+            }
             try Task.checkCancellation()
-            throw KaTeXError.engine(String(describing: error)) // transient: not cached
+        }
+        var start = 0
+        while start < missing.count {
+            let group = Array(missing[start..<min(start + Self.batchLimit, missing.count)])
+            start += group.count
+            let drawn: [Result<Artwork, KaTeXError>]
+            do {
+                drawn = try await draw(group)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                try Task.checkCancellation()
+                let failure = KaTeXError.engine(String(describing: error)) // transient: not cached
+                drawn = group.map { _ in .failure(failure) }
+            }
+            try Task.checkCancellation()
+            for (job, result) in zip(group, drawn) {
+                references[job.key] = result
+                switch result {
+                case .success(let artwork): await store.store(artwork, for: job.key)
+                case .failure(.parse): parseFailures.store(job.key, result)
+                case .failure: break
+                }
+            }
         }
         try Task.checkCancellation()
-        if case .failure(KaTeXError.engine) = result {} else { cache.store(key, result) }
-        return try result.get()
+        for (index, job) in jobs.enumerated() where results[index] == nil {
+            let reference = references[job.key] ?? .failure(.engine("no result"))
+            let result = reference.map { $0.scaled(toFontSize: job.request.fontSize) }
+            if case .failure(.engine) = result {} else { cache.store(job.requestKey, result) }
+            results[index] = result
+        }
+        return results.map { $0! }
     }
+
+    /// Lays out the group in one JavaScript call, then makes one PDF per formula.
+    private func draw(_ group: [Prepared]) async throws -> [Result<Artwork, KaTeXError>] {
+        let fontSize = Self.referenceFontSize
+        let items: [[String: Any]] = group.map { job in
+            ["tex": job.request.tex, "display": job.request.displayMode, "color": job.css,
+             "options": job.request.options.javaScriptValue]
+        }
+        return try await host.exclusive { view in
+            let r = try await host.call(view, "return await window.renderTeXBatch(items, fontPx);",
+                                        arguments: ["items": items, "fontPx": Double(fontSize)], timeout: .seconds(30))
+            guard let measured = r["results"] as? [[String: Any]], measured.count == group.count else {
+                throw KaTeXError.engine("no measurable result")
+            }
+            let margin = fontSize * Artwork.marginEm
+            var results: [Result<Artwork, KaTeXError>] = []
+            for (job, item) in zip(group, measured) {
+                if let message = item["error"] as? String {
+                    results.append(.failure(.parse(message, position: (item["position"] as? NSNumber)?.intValue)))
+                    continue
+                }
+                guard let x = item["x"] as? Double, let y = item["y"] as? Double,
+                      let w = item["width"] as? Double, let h = item["height"] as? Double,
+                      w > 0, h > 0, x.isFinite, y.isFinite, w.isFinite, h.isFinite else {
+                    results.append(.failure(.engine("no measurable result")))
+                    continue
+                }
+                // Unrounded metrics; the margin keeps overhanging glyphs inside the page.
+                let rect = CGRect(x: x - margin, y: y - margin, width: w + 2 * margin, height: h + 2 * margin)
+                let inkBaseline = job.request.displayMode ? h : ((item["baseline"] as? Double) ?? h)
+                let baseline = job.request.displayMode ? rect.height : inkBaseline + margin
+                let pdf = try await host.pdf(view, rect: rect)
+                results.append(.success(Artwork(pdf: pdf, size: rect.size, baseline: baseline, fontSize: fontSize)))
+            }
+            return results
+        }
+    }
+
+    // MARK: Strings
 
     /// Renders TeX as MathML, or returns a matching cached result.
     ///
@@ -97,55 +295,82 @@ public enum KaTeXError: Error, Sendable, Equatable {
     /// It needs no fonts or layout and has no color: the reader's MathML
     /// renderer draws it in the surrounding text style.
     ///
+    /// The work runs in ``engine`` off the main actor, without WebKit. Use
+    /// ``KaTeXEngine/mathML(_:displayMode:options:)`` to render from any thread.
+    ///
     /// - Parameters:
     ///   - tex: TeX source without delimiters.
     ///   - displayMode: block (`\[…\]`, `$$…$$`) or inline layout.
+    ///   - options: The KaTeX options.
     /// - Returns: A `math` element.
     /// - Throws: ``KaTeXError`` or `CancellationError`.
-    public func mathML(_ tex: String, displayMode: Bool = true) async throws -> String {
+    public func mathML(_ tex: String, displayMode: Bool = true, options: KaTeXOptions = .default) async throws -> String {
         try Task.checkCancellation()
         guard tex.count <= Self.maximumSourceLength else { throw KaTeXError.tooLong }
-        let key = MathMLCache.Key(tex: tex, displayMode: displayMode)
+        let key = StringKey(tex: tex, displayMode: displayMode, options: options)
         if let hit = mathMLCache.value(key) { return try hit.get() }
-        let result: Result<String, any Error>
-        do {
-            result = .success(try await host.exclusive { view in
-                let r = try await host.call(view, "return window.renderMathML(tex, display);",
-                                            arguments: ["tex": tex, "display": displayMode], timeout: .seconds(30))
-                if let message = r["error"] as? String { throw KaTeXError.parse(message) }
-                guard let markup = r["mathml"] as? String else {
-                    throw KaTeXError.engine((r["failure"] as? String) ?? "no MathML in the result")
-                }
-                return markup
-            })
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch let error as KaTeXError {
-            result = .failure(error)
-        } catch {
-            try Task.checkCancellation()
-            throw KaTeXError.engine(String(describing: error)) // transient: not cached
-        }
+        let engine = engine
+        let result: Result<String, KaTeXError> = await Task.detached(priority: Task.currentPriority) {
+            Result { try engine.mathML(tex, displayMode: displayMode, options: options) }
+                .mapError { $0 as? KaTeXError ?? .engine(String(describing: $0)) }
+        }.value
         try Task.checkCancellation()
-        if case .failure(KaTeXError.engine) = result {} else { mathMLCache.store(key, result) }
+        if case .failure(.engine) = result {} else { mathMLCache.store(key, result) }
         return try result.get()
     }
 
-    private func draw(_ tex: String, _ display: Bool, _ fontSize: CGFloat, _ color: String) async throws -> Artwork {
-        return try await host.exclusive { view in
-            let r = try await host.call(view, "return await window.renderTeX(tex, display, fontPx, color);",
-                                        arguments: ["tex": tex, "display": display, "fontPx": Double(fontSize), "color": color],
-                                        timeout: .seconds(30))
-            if let message = r["error"] as? String { throw KaTeXError.parse(message) }
-            guard let x = r["x"] as? Double, let y = r["y"] as? Double, let w = r["width"] as? Double, let h = r["height"] as? Double,
-                  w > 0, h > 0 else { throw KaTeXError.engine("no measurable result") }
-            let baseline = display ? h : ((r["baseline"] as? Double) ?? h)
-            let pdf = try await host.pdf(view, rect: CGRect(x: x, y: y, width: w, height: h))
-            return Artwork(pdf: pdf, size: CGSize(width: w, height: h), baseline: baseline)
-        }
+    /// Renders TeX as an HTML fragment, from any thread.
+    ///
+    /// The same as ``KaTeXEngine/renderHTML(_:displayMode:options:)`` on ``engine``.
+    ///
+    /// - Parameters:
+    ///   - tex: TeX source without delimiters.
+    ///   - displayMode: Whether to use display layout instead of inline layout.
+    ///   - options: The KaTeX options.
+    /// - Returns: An HTML fragment that needs ``KaTeXEngine/stylesheet(embeddingFonts:)``.
+    /// - Throws: ``KaTeXError``.
+    public nonisolated func renderHTML(_ tex: String, displayMode: Bool = true, options: KaTeXOptions = .default) throws -> String {
+        try engine.renderHTML(tex, displayMode: displayMode, options: options)
     }
+}
 
-    static func key(_ tex: String, _ display: Bool, _ fontSize: CGFloat, _ color: String) -> ArtworkCache.Key {
-        ArtworkCache.Key(tex: tex, displayMode: display, fontSize: fontSize, color: color)
+/// One request: reference artwork plus the requested point size.
+struct RequestKey: Hashable {
+    let artwork: ArtworkKey
+    let fontSize: CGFloat
+}
+
+/// One string request.
+struct StringKey: Hashable {
+    let tex: String
+    let displayMode: Bool
+    let options: KaTeXOptions
+}
+
+/// What a view's render task depends on. The color is the CSS text the view passes.
+struct RenderRequestID: Hashable {
+    let tex: String
+    let displayMode: Bool
+    let fontSize: CGFloat
+    let color: String
+    let options: KaTeXOptions
+    let renderer: ObjectIdentifier
+}
+
+/// A small bounded cache of results.
+@MainActor final class ResultCache<Key: Hashable, Value> {
+    private final class CacheKey: NSObject {
+        let value: Key
+        init(_ value: Key) { self.value = value }
+        override var hash: Int { value.hashValue }
+        override func isEqual(_ object: Any?) -> Bool { (object as? CacheKey)?.value == value }
     }
+    private final class Box {
+        let value: Result<Value, KaTeXError>
+        init(_ value: Result<Value, KaTeXError>) { self.value = value }
+    }
+    private let cache: NSCache<CacheKey, Box> = { let c = NSCache<CacheKey, Box>(); c.countLimit = 4_000; return c }()
+
+    func value(_ key: Key) -> Result<Value, KaTeXError>? { cache.object(forKey: CacheKey(key))?.value }
+    func store(_ key: Key, _ value: Result<Value, KaTeXError>) { cache.setObject(Box(value), forKey: CacheKey(key)) }
 }

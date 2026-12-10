@@ -4,6 +4,7 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var mathRenderer: KaTeXRenderer? = nil
     @Entry var mathColor: Color? = nil
+    @Entry var mathOptions: KaTeXOptions = .default
 }
 
 extension View {
@@ -25,5 +26,16 @@ extension View {
     /// - Parameter color: A SwiftUI color for descendant math views.
     public func mathColor(_ color: Color) -> some View {
         environment(\.mathColor, color)
+    }
+
+    /// Sets the KaTeX options used by mathematical views in this view hierarchy.
+    ///
+    /// Use the same options for artwork, MathML and HTML so that a formula
+    /// parses the same way everywhere. Without this modifier, math uses
+    /// ``KaTeXOptions/default``.
+    ///
+    /// - Parameter options: The options for descendant math views.
+    public func mathOptions(_ options: KaTeXOptions) -> some View {
+        environment(\.mathOptions, options)
     }
 }

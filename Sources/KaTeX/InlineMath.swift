@@ -15,7 +15,8 @@ import SwiftUI
 /// The default size scales relative to body text; it doesn't automatically
 /// match an arbitrary font applied to the surrounding paragraph. Use
 /// ``init(_:fontSize:content:)`` to supply a fixed point size. Color and
-/// renderer are inherited through `.mathColor(_:)` and `.mathRenderer(_:)`.
+/// renderer are inherited through `.mathColor(_:)` and `.mathRenderer(_:)`,
+/// KaTeX options through `.mathOptions(_:)`.
 public struct InlineMath<Content: View>: View {
     private let tex: String
     private let explicitFontSize: CGFloat?
@@ -23,13 +24,13 @@ public struct InlineMath<Content: View>: View {
     @Environment(\.self) private var environment
     @Environment(\.mathRenderer) private var injectedRenderer
     @Environment(\.mathColor) private var mathColor
+    @Environment(\.mathOptions) private var options
     @Environment(\.displayScale) private var displayScale
     @ScaledMetric(relativeTo: .body) private var scaledFontSize: CGFloat = 17
     @State private var output: Output?
 
     private struct RenderID: Hashable {
-        let key: ArtworkCache.Key
-        let renderer: ObjectIdentifier
+        let request: RenderRequestID
         let scale: CGFloat
     }
     private struct Output {
@@ -69,8 +70,9 @@ public struct InlineMath<Content: View>: View {
     private var color: String { Color.cssHex((mathColor ?? .primary).resolve(in: environment)) }
     private var renderer: KaTeXRenderer { injectedRenderer ?? .shared }
     private var renderID: RenderID {
-        RenderID(key: KaTeXRenderer.key(tex, false, fontSize, color),
-                 renderer: ObjectIdentifier(renderer), scale: displayScale)
+        RenderID(request: RenderRequestID(tex: tex, displayMode: false, fontSize: fontSize, color: color,
+                                          options: options, renderer: ObjectIdentifier(renderer)),
+                 scale: displayScale)
     }
 
     /// The surrounding content, updated when the formula is ready.
@@ -102,8 +104,8 @@ public struct InlineMath<Content: View>: View {
         if output?.id != id { output = nil }
         let renderer = renderer
         do {
-            let artwork = try await renderer.render(id.key.tex, displayMode: false,
-                                                    fontSize: id.key.fontSize, color: id.key.color)
+            let artwork = try await renderer.render(id.request.tex, displayMode: false, fontSize: id.request.fontSize,
+                                                    color: id.request.color, options: id.request.options)
             guard !Task.isCancelled, let image = inlineImage(artwork, scale: id.scale) else { return }
             output = Output(id: id, image: image, descent: artwork.size.height - artwork.baseline)
         } catch {

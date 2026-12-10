@@ -23,4 +23,17 @@ import Testing
             #expect(digest == sha, "\(path)")
         }
     }
+
+    @Test func everyBundledComponentIsLicensed() throws {
+        let notice = try String(contentsOf: Self.root.appending(path: "NOTICE"), encoding: .utf8)
+        let ofl = try String(contentsOf: Self.root.appending(path: "Licenses/KaTeX-Fonts-OFL-1.1.txt"), encoding: .utf8)
+        let mit = try String(contentsOf: Self.root.appending(path: "Licenses/KaTeX-LICENSE"), encoding: .utf8)
+        #expect(mit.contains("MIT License") && notice.contains("KaTeX \(KaTeXRenderer.katexVersion)"))
+        #expect(ofl.contains("SIL OPEN FONT LICENSE") && ofl.contains("Version 1.1"))
+        let families = Set(KaTeXEngine.fonts.map(\.family))
+        #expect(families.count == 12)
+        for family in families {
+            #expect(notice.contains(family) && ofl.contains(family), "Reserved Font Name \(family)")
+        }
+    }
 }

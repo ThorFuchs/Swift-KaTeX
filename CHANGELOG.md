@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- `KaTeXOptions` (`strict`, `maxExpand`, `maxSize`, `trust`, `macros`), taken by
+  `render`, `cached`, `mathML` and the new string APIs, and by views through
+  `.mathOptions(_:)`. The defaults equal the settings of earlier releases.
+- `KaTeXEngine`: `renderHTML` and `mathML` in one long-lived, lock-guarded
+  JavaScriptCore context, callable from any thread, without WebKit. It runs
+  the same `katex.min.js` and option mapping (`render.js`) as the artwork renderer.
+- `KaTeXEngine.stylesheet(embeddingFonts:)`, `stylesheetURL`,
+  `fontsDirectoryURL` and `fonts` (`KaTeXFont`) for HTML hosts.
+- `KaTeXRenderer.renderHTML` (nonisolated) and `KaTeXRenderer.engine`.
+- `ArtworkKey`: SHA-256 of the TeX, display mode, options digest, KaTeX
+  version, RGBA color, reference size and layout revision, with a `digest`
+  usable as a file name. `KaTeXRenderer.artworkKey(_:displayMode:color:options:)`.
+- `ArtworkStore` and `MemoryArtworkStore`; `KaTeXRenderer(store:engine:)` and
+  the settable `KaTeXRenderer.store`.
+- `Artwork` is `Codable` and has a public `init(pdf:size:baseline:fontSize:)`.
+- Size-independent metrics: `Artwork.fontSize`, `widthEm`, `heightEm`,
+  `baselineEm`, `depthEm`, `marginEm` and `scaled(toFontSize:)`.
+- `KaTeXRenderer.render(batch:)` and `KaTeXRenderer.Request`.
+- `Licenses/KaTeX-Fonts-OFL-1.1.txt` and a complete `NOTICE`.
+- An opt-in benchmark (`SWIFT_KATEX_BENCHMARK=1`).
+
+### Changed
+
+- Formulas are drawn once at `KaTeXRenderer.referenceFontSize` (64 pt) and
+  scaled to the requested size, so a size change no longer renders again.
+- Metrics are no longer rounded up to whole points. Artwork has a transparent
+  margin of `Artwork.marginEm` on each side instead, so sizes and baselines
+  differ slightly from 0.3.0.
+- `mathML` runs in JavaScriptCore off the main actor instead of WebKit.
+
+### Breaking
+
+- `KaTeXError.parse` carries a position: `parse(String, position: Int?)`.
+  Patterns such as `catch KaTeXError.parse(let message)` become
+  `catch KaTeXError.parse(let message, _)`.
+- Colors must be `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()`,
+  `black`, `white` or `transparent`. Other CSS colors fail with
+  `KaTeXError.engine`. Colors from `MathView`, `InlineMath` and `Color` are unaffected.
+
 ## 0.3.0
 
 - Add `KaTeXRenderer.mathML(_:displayMode:)`, which returns KaTeX's MathML as one well-formed `math` element, cached like artwork.

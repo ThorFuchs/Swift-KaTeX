@@ -43,8 +43,9 @@ import WebKit
 
     @Test func undefinedCommandIsAParseErrorNotABlank() async {
         await #expect(throws: KaTeXError.self) { try await renderer.render(#"\notacommand{x}"#) }
-        do { _ = try await renderer.render(#"\notacommand{x}"#) } catch KaTeXError.parse(let message) {
+        do { _ = try await renderer.render(#"\notacommand{x}"#) } catch KaTeXError.parse(let message, let position) {
             #expect(message.contains("Undefined control sequence"))
+            #expect(position == 0)
         } catch { Issue.record("unexpected \(error)") }
     }
 
@@ -104,7 +105,11 @@ import WebKit
     }
 
     @Test func cacheKeysCannotCollideAtFieldBoundaries() {
-        #expect(KaTeXRenderer.key("b|c", false, 17, "a") != KaTeXRenderer.key("c", false, 17, "a|b"))
+        let options = KaTeXOptions(macros: ["\\a": "b|c"])
+        let collided = KaTeXOptions(macros: ["\\a|b": "c"])
+        #expect(options.digest != collided.digest)
+        let black = ArtworkKey.RGBA(red: 0, green: 0, blue: 0)
+        #expect(ArtworkKey(tex: "b|c", displayMode: false, color: black) != ArtworkKey(tex: "b", displayMode: false, color: black))
     }
 
     @Test func invalidFontSizesAreRejected() async {

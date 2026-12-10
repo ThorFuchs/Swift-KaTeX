@@ -6,7 +6,8 @@ import SwiftUI
 /// Pass TeX source without delimiters. The default point size scales with
 /// Dynamic Type; use ``init(_:displayMode:fontSize:)`` for a fixed size. The
 /// view draws a PDF, scales it down to fit, and follows `Color.primary` unless
-/// you set a math color with `.mathColor(_:)`.
+/// you set a math color with `.mathColor(_:)`. KaTeX options come from
+/// `.mathOptions(_:)`.
 ///
 /// Inline views provide first and last text baselines for alignment alongside
 /// other views. This doesn't embed a view inside a wrapping `Text` paragraph.
@@ -19,6 +20,7 @@ public struct MathView: View {
     @Environment(\.self) private var environment
     @Environment(\.mathRenderer) private var injectedRenderer
     @Environment(\.mathColor) private var mathColor
+    @Environment(\.mathOptions) private var options
     @ScaledMetric(relativeTo: .body) private var scaledFontSize: CGFloat = 17
     @State private var state: Phase = .rendering
     @State private var showSource = false
@@ -57,11 +59,6 @@ public struct MathView: View {
         return artwork.baseline / artwork.size.height
     }
 
-    private struct RenderID: Hashable {
-        let key: ArtworkCache.Key
-        let renderer: ObjectIdentifier
-    }
-
     /// The rendered formula, a placeholder, or its source and an error message.
     public var body: some View {
         let baselineFraction = inlineBaselineFraction
@@ -95,7 +92,8 @@ public struct MathView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Formula"))
         .accessibilityValue(Text(tex))
-        .task(id: RenderID(key: KaTeXRenderer.key(tex, displayMode, fontSize, color), renderer: ObjectIdentifier(renderer))) {
+        .task(id: RenderRequestID(tex: tex, displayMode: displayMode, fontSize: fontSize, color: color,
+                                  options: options, renderer: ObjectIdentifier(renderer))) {
             await render()
         }
     }
@@ -112,12 +110,12 @@ public struct MathView: View {
     private func render() async {
         guard !Task.isCancelled else { return }
         let renderer = renderer
-        if let hit = renderer.cached(tex, displayMode: displayMode, fontSize: fontSize, color: color) {
+        if let hit = renderer.cached(tex, displayMode: displayMode, fontSize: fontSize, color: color, options: options) {
             apply(hit); return
         }
         state = .rendering
         do {
-            let artwork = try await renderer.render(tex, displayMode: displayMode, fontSize: fontSize, color: color)
+            let artwork = try await renderer.render(tex, displayMode: displayMode, fontSize: fontSize, color: color, options: options)
             guard !Task.isCancelled else { return }
             apply(.success(artwork))
         } catch {
@@ -129,7 +127,7 @@ public struct MathView: View {
     private func apply(_ result: Result<Artwork, any Error>) {
         switch result {
         case .success(let artwork): state = .ready(artwork)
-        case .failure(KaTeXError.parse(let message)): state = .failed(message)
+        case .failure(KaTeXError.parse(let message, _)): state = .failed(message)
         case .failure(KaTeXError.tooLong): state = .failed("Formula too long to render")
         case .failure: state = .failed("Formula could not be rendered")
         }

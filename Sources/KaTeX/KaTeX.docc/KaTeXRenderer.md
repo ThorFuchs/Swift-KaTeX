@@ -5,13 +5,26 @@
 ### Creating a renderer
 
 - ``shared``
-- ``init()``
+- ``init(store:engine:)``
 
-### Rendering and caching
+### Rendering artwork
 
-- ``render(_:displayMode:fontSize:color:)``
-- ``mathML(_:displayMode:)``
-- ``cached(_:displayMode:fontSize:color:)``
+- ``render(_:displayMode:fontSize:color:options:)``
+- ``render(batch:)``
+- ``Request``
+- ``cached(_:displayMode:fontSize:color:options:)``
+- ``referenceFontSize``
+
+### Sharing artwork
+
+- ``store``
+- ``artworkKey(_:displayMode:color:options:)``
+
+### Rendering strings
+
+- ``mathML(_:displayMode:options:)``
+- ``renderHTML(_:displayMode:options:)``
+- ``engine``
 
 ### Inspecting the bundled engine
 

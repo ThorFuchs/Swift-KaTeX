@@ -1,5 +1,31 @@
 Swift-KaTeX
 Copyright 2026 Thor Fuchs
 
-This product bundles katex 0.19.1, distributed under the MIT License.
-Its license is kept in Licenses/KaTeX-LICENSE.
+This product is licensed under the Apache License, Version 2.0 (LICENSE).
+
+This product bundles the following third-party components. Each must be
+acknowledged, with its license text, wherever the product is redistributed,
+including inside an application (for example in an acknowledgements screen
+or the app's license list).
+
+1. KaTeX 0.19.1 (katex.min.js, katex.min.css)
+   https://katex.org
+   Copyright (c) 2013-2020 Khan Academy and other contributors
+   License: MIT. Full text: Licenses/KaTeX-LICENSE
+
+2. KaTeX fonts, as shipped with KaTeX 0.19.1
+   (Sources/KaTeX/Resources/katex/fonts/KaTeX_*.woff2, 20 files)
+   Copyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>)
+   Copyright (c) 2014-2018 Khan Academy (<www.khanacademy.org>)
+   License: SIL Open Font License 1.1 (OFL-1.1), with Reserved Font Names
+   KaTeX_AMS, KaTeX_Caligraphic, KaTeX_Fraktur, KaTeX_Main, KaTeX_Math,
+   KaTeX_SansSerif, KaTeX_Script, KaTeX_Size1, KaTeX_Size2, KaTeX_Size3,
+   KaTeX_Size4 and KaTeX_Typewriter.
+   Full text: Licenses/KaTeX-Fonts-OFL-1.1.txt
+
+   The fonts are bundled unmodified. They may be bundled and sold with
+   software but must not be sold by themselves. A modified version (for
+   example a subset or a format conversion) must not use a Reserved Font
+   Name. Under condition 5 of the license, the requirement to remain under
+   the OFL does not apply to documents created using the fonts, such as the
+   PDF and PNG artwork this package produces.

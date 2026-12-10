@@ -6,12 +6,15 @@
 <link rel="stylesheet" href="katex/katex.min.css">
 <style>
   html, body { margin: 0; padding: 0; background: transparent; }
-  #box { position: absolute; left: 4px; top: 4px; display: inline-block; white-space: nowrap; line-height: 1.2; }
+  #root { position: absolute; left: 8px; top: 8px; }
+  .row { display: block; padding-bottom: 0.5em; }
+  .box { display: inline-block; white-space: nowrap; line-height: 1.2; }
+  .marker { display: inline-block; width: 0; height: 0; }
   .katex-display { margin: 0 !important; }
   .katex-display > .katex { text-align: left; }
 </style>
 <script src="katex/katex.min.js"></script>
 <script src="render.js"></script>
 </head>
-<body><span id="box"></span></body>
+<body><div id="root"></div></body>
 </html>

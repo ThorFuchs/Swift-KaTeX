@@ -37,7 +37,7 @@ metadata places it at ``Artwork/size`` in points. Use 2 or 3 for screens and
 
 ## Render MathML
 
-``KaTeXRenderer/mathML(_:displayMode:)`` returns KaTeX's MathML for web pages
+``KaTeXRenderer/mathML(_:displayMode:options:)`` returns KaTeX's MathML for web pages
 and EPUB books:
 
 ```swift

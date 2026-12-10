@@ -4,7 +4,8 @@ Display TeX mathematics in SwiftUI and export it as vector PDF artwork.
 
 ## Overview
 
-Swift-KaTeX bundles KaTeX and renders formulas locally using WebKit. Use
+Swift-KaTeX bundles KaTeX and renders formulas locally: artwork with WebKit,
+HTML and MathML with JavaScriptCore. Use
 ``MathView`` to show a formula, ``InlineMath`` for an interpolated formula in
 a text paragraph, or ``KaTeXRenderer`` to obtain ``Artwork`` for a custom
 export or display flow.
@@ -23,6 +24,7 @@ MathView(#"\int_0^1 x^2\,dx = \frac{1}{3}"#)
 - <doc:DisplayingMath>
 - <doc:RenderingAndExport>
 - <doc:ErrorsAndCaching>
+- <doc:SharingRenderedMath>
 - <doc:SecurityAndLimits>
 
 ### Learn mathematical notation
@@ -44,6 +46,19 @@ MathView(#"\int_0^1 x^2\,dx = \frac{1}{3}"#)
 - ``InlineMath``
 - ``SwiftUICore/View/mathRenderer(_:)``
 - ``SwiftUICore/View/mathColor(_:)``
+- ``SwiftUICore/View/mathOptions(_:)``
 - ``KaTeXRenderer``
 - ``Artwork``
 - ``KaTeXError``
+
+### Options, keys and storage
+
+- ``KaTeXOptions``
+- ``ArtworkKey``
+- ``ArtworkStore``
+- ``MemoryArtworkStore``
+
+### HTML and MathML on any thread
+
+- ``KaTeXEngine``
+- ``KaTeXFont``

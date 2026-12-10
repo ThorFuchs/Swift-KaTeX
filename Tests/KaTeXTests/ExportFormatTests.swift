@@ -31,8 +31,9 @@ import Testing
         do {
             _ = try await renderer.mathML(#"\notacommand{x}"#)
             Issue.record("accepted an undefined command")
-        } catch KaTeXError.parse(let message) {
+        } catch KaTeXError.parse(let message, let position) {
             #expect(message.contains("Undefined control sequence"))
+            #expect(position == 0)
         } catch {
             Issue.record("unexpected \(error)")
         }

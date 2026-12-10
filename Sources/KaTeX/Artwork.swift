@@ -7,27 +7,115 @@ import UniformTypeIdentifiers
 
 /// A rendered formula as a one-page vector PDF and its layout measurements.
 ///
-/// Obtain artwork from ``KaTeXRenderer/render(_:displayMode:fontSize:color:)``.
+/// Obtain artwork from ``KaTeXRenderer/render(_:displayMode:fontSize:color:options:)``.
 /// The PDF has a transparent background. Its color is fixed at rendering time.
 /// The public data and measurements are immutable.
-public final class Artwork: @unchecked Sendable {
+///
+/// The PDF is the same at every size: the renderer draws a formula once at
+/// ``KaTeXRenderer/referenceFontSize`` and scales it. ``size`` and ``baseline``
+/// are in points at ``fontSize``; the em metrics, such as ``widthEm``, are
+/// independent of size. Use ``scaled(toFontSize:)`` for another size without
+/// rendering again. Artwork is `Codable`, for a persistent ``ArtworkStore``.
+public final class Artwork: @unchecked Sendable, Codable {
     /// The one-page vector PDF data.
     public let pdf: Data
-    /// The natural artwork size in points.
+    /// The artwork size in points at ``fontSize``.
+    ///
+    /// It includes a small transparent margin on every side, so glyphs that
+    /// extend beyond KaTeX's box aren't clipped.
     public let size: CGSize
     /// The baseline measured in points from the top of the artwork.
     ///
     /// For display math, this is the bottom edge. For inline math, it is the
     /// measured typographic baseline used by ``MathView`` for alignment.
     public let baseline: CGFloat
+    /// The font size, in points, that ``size`` and ``baseline`` correspond to.
+    public let fontSize: CGFloat
     /// Immutable after creation; only read for drawing.
     let page: CGPDFPage?
 
-    init(pdf: Data, size: CGSize, baseline: CGFloat) {
+    /// Creates artwork from a PDF and its measurements.
+    ///
+    /// The PDF's media box is drawn scaled to `size`.
+    ///
+    /// - Parameters:
+    ///   - pdf: One-page PDF data.
+    ///   - size: The artwork size in points at `fontSize`.
+    ///   - baseline: The baseline in points from the top.
+    ///   - fontSize: The font size in points that `size` and `baseline` correspond to.
+    public init(pdf: Data, size: CGSize, baseline: CGFloat, fontSize: CGFloat = KaTeXRenderer.referenceFontSize) {
         self.pdf = pdf
         self.size = size
         self.baseline = baseline
+        self.fontSize = fontSize
         page = CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init)?.page(at: 1)
+    }
+
+    private init(sharing artwork: Artwork, fontSize: CGFloat) {
+        let factor = fontSize / artwork.fontSize
+        pdf = artwork.pdf
+        size = CGSize(width: artwork.size.width * factor, height: artwork.size.height * factor)
+        baseline = artwork.baseline * factor
+        self.fontSize = fontSize
+        page = artwork.page
+    }
+
+    /// The width in ems, including the margins.
+    public var widthEm: CGFloat { size.width / fontSize }
+    /// The height in ems, including the margins: ``baselineEm`` plus ``depthEm``.
+    public var heightEm: CGFloat { size.height / fontSize }
+    /// The distance from the top edge to the baseline, in ems.
+    public var baselineEm: CGFloat { baseline / fontSize }
+    /// The distance from the baseline to the bottom edge, in ems.
+    public var depthEm: CGFloat { heightEm - baselineEm }
+    /// The transparent margin on each side, in ems.
+    ///
+    /// The margin is part of ``size``. To place the ink box exactly, offset
+    /// the artwork by this amount times the font size.
+    public static let marginEm: CGFloat = 1.0 / 32
+
+    /// The same PDF measured at another font size. Nothing is rendered.
+    ///
+    /// - Parameter fontSize: A finite, positive point size.
+    /// - Returns: Artwork sharing this PDF, or `self` if the size is unchanged or invalid.
+    public func scaled(toFontSize fontSize: CGFloat) -> Artwork {
+        guard fontSize.isFinite, fontSize > 0, fontSize != self.fontSize, self.fontSize > 0 else { return self }
+        return Artwork(sharing: self, fontSize: fontSize)
+    }
+
+    private enum CodingKeys: String, CodingKey { case pdf, width, height, baseline, fontSize }
+
+    /// Decodes artwork encoded by ``encode(to:)``.
+    ///
+    /// - Parameter decoder: The decoder to read from.
+    /// - Throws: `DecodingError` if a field is missing, a measurement isn't
+    ///   finite and positive, or the PDF has no page.
+    public convenience init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let pdf = try c.decode(Data.self, forKey: .pdf)
+        let width = try c.decode(Double.self, forKey: .width)
+        let height = try c.decode(Double.self, forKey: .height)
+        let baseline = try c.decode(Double.self, forKey: .baseline)
+        let fontSize = try c.decode(Double.self, forKey: .fontSize)
+        guard [width, height, fontSize].allSatisfy({ $0.isFinite && $0 > 0 }), baseline.isFinite else {
+            throw DecodingError.dataCorrupted(.init(codingPath: c.codingPath, debugDescription: "invalid artwork measurements"))
+        }
+        self.init(pdf: pdf, size: CGSize(width: width, height: height), baseline: baseline, fontSize: fontSize)
+        guard page != nil else {
+            throw DecodingError.dataCorrupted(.init(codingPath: c.codingPath, debugDescription: "the PDF has no page"))
+        }
+    }
+
+    /// Encodes the PDF and its measurements.
+    ///
+    /// - Parameter encoder: The encoder to write to.
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(pdf, forKey: .pdf)
+        try c.encode(Double(size.width), forKey: .width)
+        try c.encode(Double(size.height), forKey: .height)
+        try c.encode(Double(baseline), forKey: .baseline)
+        try c.encode(Double(fontSize), forKey: .fontSize)
     }
 
     /// The largest bitmap ``png(scale:)`` creates, in pixels.
@@ -96,46 +184,6 @@ struct ArtworkCanvas: View {
         .aspectRatio(artwork.size, contentMode: .fit)
         .frame(maxWidth: artwork.size.width)
     }
-}
-
-/// A small bounded cache shared by a renderer's views.
-@MainActor final class ArtworkCache {
-    struct Key: Hashable {
-        let tex: String
-        let displayMode: Bool
-        let fontSize: CGFloat
-        let color: String
-    }
-    private final class CacheKey: NSObject {
-        let value: Key
-        init(_ value: Key) { self.value = value }
-        override var hash: Int { value.hashValue }
-        override func isEqual(_ object: Any?) -> Bool { (object as? CacheKey)?.value == value }
-    }
-    private final class Box { let value: Result<Artwork, any Error>; init(_ v: Result<Artwork, any Error>) { value = v } }
-    private let cache: NSCache<CacheKey, Box> = { let c = NSCache<CacheKey, Box>(); c.countLimit = 4_000; return c }()
-
-    func value(_ key: Key) -> Result<Artwork, any Error>? { cache.object(forKey: CacheKey(key))?.value }
-    func store(_ key: Key, _ value: Result<Artwork, any Error>) { cache.setObject(Box(value), forKey: CacheKey(key)) }
-}
-
-/// A small bounded cache of MathML results.
-@MainActor final class MathMLCache {
-    struct Key: Hashable {
-        let tex: String
-        let displayMode: Bool
-    }
-    private final class CacheKey: NSObject {
-        let value: Key
-        init(_ value: Key) { self.value = value }
-        override var hash: Int { value.hashValue }
-        override func isEqual(_ object: Any?) -> Bool { (object as? CacheKey)?.value == value }
-    }
-    private final class Box { let value: Result<String, any Error>; init(_ v: Result<String, any Error>) { value = v } }
-    private let cache: NSCache<CacheKey, Box> = { let c = NSCache<CacheKey, Box>(); c.countLimit = 4_000; return c }()
-
-    func value(_ key: Key) -> Result<String, any Error>? { cache.object(forKey: CacheKey(key))?.value }
-    func store(_ key: Key, _ value: Result<String, any Error>) { cache.setObject(Box(value), forKey: CacheKey(key)) }
 }
 
 extension Color {
