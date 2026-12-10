@@ -170,7 +170,7 @@ Arbitrary SwiftUI foreground styles, such as gradients, aren't inherited.
 Run cold, warm, cached, batch and string timings in a release build:
 
 ```bash
-SWIFT_KATEX_BENCHMARK=1 swift test -c release --filter Benchmarks
+SWIFT_KATEX_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --filter Benchmarks
 ```
 
 Results on Apple silicon are pending: they haven't been recorded yet.

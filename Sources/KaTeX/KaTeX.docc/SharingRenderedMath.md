@@ -79,6 +79,13 @@ artwork; parse errors stay in the renderer's memory.
 the rest on the page in one JavaScript call per group and gives each its own
 PDF. Results come back in request order, one per request.
 
+The batch deliberately makes one PDF per formula rather than one PDF of the
+whole page cropped to each formula. Cropping only changes the visible box: the
+other formulas' drawing commands and fonts would stay inside every cropped
+file, hidden. That would multiply file sizes, and text extraction or search in
+an exported document would find formulas that aren't visible. Separate PDFs
+keep each file limited to its own formula.
+
 ## HTML and MathML off the main actor
 
 ``KaTeXEngine`` runs the bundled KaTeX in JavaScriptCore, without WebKit, and

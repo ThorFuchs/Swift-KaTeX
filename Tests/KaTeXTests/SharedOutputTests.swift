@@ -264,7 +264,7 @@ import Testing
 }
 
 /// Cold, warm and batch timings. Run in release on the target hardware:
-/// `SWIFT_KATEX_BENCHMARK=1 swift test -c release --filter Benchmarks`
+/// `SWIFT_KATEX_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --filter Benchmarks`
 @MainActor @Suite(.serialized) struct Benchmarks {
     static let formulas: [String] = (0..<40).map { i in
         [#"\frac{a_{\#(i)}}{b} + \sqrt{x^{\#(i)}}"#, #"\int_0^{\#(i)} e^{-x^2}\,dx"#,

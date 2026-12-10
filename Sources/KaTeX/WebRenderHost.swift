@@ -170,6 +170,11 @@ import AppKit
         let view = WKWebView(frame: frame, configuration: configuration)
         view.navigationDelegate = self
         #if canImport(AppKit)
+        // macOS has no public API that disables WKWebView's opaque base background
+        // (`underPageBackgroundColor` only colors the overscroll area). Without this,
+        // every PDF would carry a white rectangle behind the formula. The key is the
+        // long-standing KVC route used by shipping apps; on iOS the public
+        // `isOpaque`/`backgroundColor` below do the same.
         view.setValue(false, forKey: "drawsBackground")
         let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = view

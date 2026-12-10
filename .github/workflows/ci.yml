@@ -69,3 +69,19 @@ jobs:
           if summary["result"] != "Passed" or summary["passedTests"] == 0:
               raise SystemExit("iOS tests did not pass or no tests ran")
           print("iOS tests passed:", summary["passedTests"])'
+
+  benchmark:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show hardware and toolchain
+        run: |
+          sysctl -n machdep.cpu.brand_string
+          sw_vers
+          swift --version
+      - name: Benchmark (release)
+        run: SWIFT_KATEX_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --filter Benchmarks
