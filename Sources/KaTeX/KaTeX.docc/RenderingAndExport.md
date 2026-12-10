@@ -16,8 +16,10 @@ func formulaPDF(source: String) async throws -> Data {
 }
 ```
 
-``Artwork/pdf`` contains the transparent, one-page vector PDF;
-``Artwork/size`` is its natural size in points. ``Artwork/baseline`` is
+``Artwork/pdf`` contains the transparent, one-page vector PDF, drawn at
+``KaTeXRenderer/referenceFontSize``; ``Artwork/size`` is the size in points at
+which to place it for the requested font size. Scale the PDF to that size when
+you embed it. ``Artwork/baseline`` is
 measured from the top. For inline formulas, it is the measured text baseline.
 The PDF color is selected when calling the renderer and doesn't adapt later.
 

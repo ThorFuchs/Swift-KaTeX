@@ -36,6 +36,11 @@
 
 ### Breaking
 
+- `Artwork.pdf` is always the reference-size drawing (64 pt), shared by every
+  size. Its media box no longer equals `Artwork.size`: embed or draw the PDF
+  scaled to `size` (a Typst `image(width:)`, a LaTeX `\includegraphics[width=]`,
+  or a CoreGraphics transform). `png(scale:)` and the SwiftUI views already do.
+
 - `KaTeXError.parse` carries a position: `parse(String, position: Int?)`.
   Patterns such as `catch KaTeXError.parse(let message)` become
   `catch KaTeXError.parse(let message, _)`.

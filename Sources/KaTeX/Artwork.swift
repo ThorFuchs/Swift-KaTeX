@@ -18,6 +18,10 @@ import UniformTypeIdentifiers
 /// rendering again. Artwork is `Codable`, for a persistent ``ArtworkStore``.
 public final class Artwork: @unchecked Sendable, Codable {
     /// The one-page vector PDF data.
+    ///
+    /// The page is drawn at ``KaTeXRenderer/referenceFontSize``, so its media
+    /// box is generally not ``size``. Place or draw it scaled to ``size``, as
+    /// ``png(scale:)`` and ``MathView`` do; artwork at every size shares this PDF.
     public let pdf: Data
     /// The artwork size in points at ``fontSize``.
     ///

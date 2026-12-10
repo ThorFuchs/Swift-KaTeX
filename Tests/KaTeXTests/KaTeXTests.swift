@@ -91,7 +91,10 @@ import WebKit
                                                  space: CGColorSpaceCreateDeviceRGB(),
                                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
             let page = try #require(artwork.page)
-            context.scaleBy(x: 2, y: 2)
+            // The PDF is at the reference size; draw it scaled to the artwork's size.
+            let box = page.getBoxRect(.mediaBox)
+            context.scaleBy(x: artwork.size.width * 2 / box.width, y: artwork.size.height * 2 / box.height)
+            context.translateBy(x: -box.minX, y: -box.minY)
             context.drawPDFPage(page)
             let bytes = buffer.bindMemory(to: UInt8.self)
             var count = 0

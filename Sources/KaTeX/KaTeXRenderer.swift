@@ -219,7 +219,14 @@ public enum KaTeXError: Error, Sendable, Equatable {
             start += group.count
             let drawn: [Result<Artwork, KaTeXError>]
             do {
-                drawn = try await draw(group)
+                do {
+                    drawn = try await draw(group)
+                } catch WebRenderHost.Failure.timeout {
+                    // A timeout discards the page. A cold or suspended WebContent process
+                    // (seen on the iOS Simulator) recovers on a fresh page, so try once more.
+                    try Task.checkCancellation()
+                    drawn = try await draw(group)
+                }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
