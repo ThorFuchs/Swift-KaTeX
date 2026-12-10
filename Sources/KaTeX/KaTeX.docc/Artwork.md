@@ -7,3 +7,8 @@
 - ``pdf``
 - ``size``
 - ``baseline``
+
+### Exporting a bitmap
+
+- ``png(scale:)``
+- ``maximumPixelCount``

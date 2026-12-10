@@ -38,3 +38,17 @@ function loadFonts() {
     const m = marker.getBoundingClientRect();
     return { x: r.left, y: r.top, width: Math.ceil(r.width), height: Math.ceil(r.height), baseline: m.top - r.top };
   };
+
+// MathML needs no layout or fonts: KaTeX serializes it as a string. Same limits as renderTeX.
+window.renderMathML = function (tex, display) {
+  let markup;
+  try {
+    markup = katex.renderToString(tex, { displayMode: display, throwOnError: true, trust: false, strict: 'ignore', output: 'mathml', maxSize: 50, maxExpand: 1000 });
+  } catch (e) {
+    return { error: String(e && e.message ? e.message : e) };
+  }
+  const start = markup.indexOf('<math');
+  const end = markup.lastIndexOf('</math>');
+  if (start < 0 || end < start) { return { failure: 'no MathML in the result' }; }
+  return { mathml: markup.slice(start, end + '</math>'.length) };
+};

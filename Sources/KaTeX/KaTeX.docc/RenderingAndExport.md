@@ -1,6 +1,7 @@
 # Rendering and exporting artwork
 
-Render TeX independently of a SwiftUI view and obtain a vector PDF.
+Render TeX independently of a SwiftUI view and obtain a vector PDF, a PNG
+image or MathML.
 
 ## Render on the main actor
 
@@ -19,6 +20,37 @@ func formulaPDF(source: String) async throws -> Data {
 ``Artwork/size`` is its natural size in points. ``Artwork/baseline`` is
 measured from the top. For inline formulas, it is the measured text baseline.
 The PDF color is selected when calling the renderer and doesn't adapt later.
+
+## Export a PNG image
+
+``Artwork/png(scale:)`` rasterizes the PDF with a transparent background, for
+documents and applications that don't take PDF images:
+
+```swift
+let artwork = try await KaTeXRenderer.shared.render(source, displayMode: false)
+let png = try artwork.png(scale: 3)
+```
+
+The image is ``Artwork/size`` times the scale in pixels, and its resolution
+metadata places it at ``Artwork/size`` in points. Use 2 or 3 for screens and
+4 or more for print.
+
+## Render MathML
+
+``KaTeXRenderer/mathML(_:displayMode:)`` returns KaTeX's MathML for web pages
+and EPUB books:
+
+```swift
+let markup = try await KaTeXRenderer.shared.mathML(#"\frac{a}{b}"#)
+// <math xmlns="http://www.w3.org/1998/Math/MathML" display="block">…</math>
+```
+
+The result is a single, well-formed `math` element with the TeX source as an
+annotation, so it fits XHTML as well as HTML. MathML has no size or color: the
+reader draws it in the surrounding text style, with its own math fonts. Parse
+errors and limits are the same as for artwork.
+
+KaTeX produces HTML and MathML. It doesn't produce SVG.
 
 ## Share a custom renderer
 

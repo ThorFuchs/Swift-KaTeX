@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Add `KaTeXRenderer.mathML(_:displayMode:)`, which returns KaTeX's MathML as one well-formed `math` element, cached like artwork.
+- Add `Artwork.png(scale:)`, which rasterizes the artwork to a transparent sRGB PNG with resolution metadata that keeps its size in points.
+
 ## 0.2.1 (2026-11-18)
 
 - Add a runnable SwiftUI formula gallery, source examples, and reproducible screenshots.

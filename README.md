@@ -48,6 +48,9 @@ let art = try await KaTeXRenderer.shared.render(#"\binom{n}{k}"#, color: "#1d1d1
 art.pdf       // one-page vector PDF, for export or printing
 art.size      // points
 art.baseline  // from the top, for inline alignment
+try art.png(scale: 3)  // transparent PNG, 3 pixels per point
+
+let mathML = try await KaTeXRenderer.shared.mathML(#"\binom{n}{k}"#)  // one <math> element
 ```
 
 The default font size follows Dynamic Type. A `fontSize` passed explicitly is
@@ -129,7 +132,7 @@ Arbitrary SwiftUI foreground styles, such as gradients, aren't inherited.
 
 ## Related project
 
-[Swift-MD](https://github.com/ThorFuchs/Swift-MD) has an experimental, opt-in server-side KaTeX adapter. It runs a configured local Node installation and emits MathML for `math` code fences; it does not depend on this Apple-only WebKit package. Its KaTeX settings and input limits differ, so identical output and error handling should not be assumed. Both currently use KaTeX 0.19.1 in their checked-in configurations.
+[Swift-MD](https://github.com/ThorFuchs/Swift-MD) writes Markdown as HTML, EPUB, Typst, DOCX, ODT and LaTeX. It doesn't render math itself: a host renders each formula with this package and passes the result to Swift-MD's writers, as MathML for HTML and EPUB, PNG for DOCX and ODT, and PDF for Typst and LaTeX.
 
 ## Requirements
 

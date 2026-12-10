@@ -17,7 +17,7 @@ public enum KaTeXError: Error, Sendable, Equatable {
     case engine(String)
 }
 
-/// Renders TeX into vector PDF artwork using an offscreen WebKit view.
+/// Renders TeX into vector PDF artwork, or into MathML, using an offscreen WebKit view.
 ///
 /// Use ``shared`` for a renderer shared by the app, or create a renderer with
 /// its own host and cache. Each renderer serializes requests and caches artwork
@@ -34,6 +34,7 @@ public enum KaTeXError: Error, Sendable, Equatable {
 
     private let host: WebRenderHost
     private let cache = ArtworkCache()
+    private let mathMLCache = MathMLCache()
 
     /// Creates a renderer with its own WebKit host and cache.
     ///
@@ -84,6 +85,49 @@ public enum KaTeXError: Error, Sendable, Equatable {
         }
         try Task.checkCancellation()
         if case .failure(KaTeXError.engine) = result {} else { cache.store(key, result) }
+        return try result.get()
+    }
+
+    /// Renders TeX as MathML, or returns a matching cached result.
+    ///
+    /// KaTeX writes presentation MathML with the TeX source as an
+    /// `application/x-tex` annotation, in one `math` element in the MathML
+    /// namespace. Display mode adds `display="block"`. The markup is
+    /// well-formed XML, so it can be placed in XHTML or EPUB content as it is.
+    /// It needs no fonts or layout and has no color: the reader's MathML
+    /// renderer draws it in the surrounding text style.
+    ///
+    /// - Parameters:
+    ///   - tex: TeX source without delimiters.
+    ///   - displayMode: block (`\[…\]`, `$$…$$`) or inline layout.
+    /// - Returns: A `math` element.
+    /// - Throws: ``KaTeXError`` or `CancellationError`.
+    public func mathML(_ tex: String, displayMode: Bool = true) async throws -> String {
+        try Task.checkCancellation()
+        guard tex.count <= Self.maximumSourceLength else { throw KaTeXError.tooLong }
+        let key = MathMLCache.Key(tex: tex, displayMode: displayMode)
+        if let hit = mathMLCache.value(key) { return try hit.get() }
+        let result: Result<String, any Error>
+        do {
+            result = .success(try await host.exclusive { view in
+                let r = try await host.call(view, "return window.renderMathML(tex, display);",
+                                            arguments: ["tex": tex, "display": displayMode], timeout: .seconds(30))
+                if let message = r["error"] as? String { throw KaTeXError.parse(message) }
+                guard let markup = r["mathml"] as? String else {
+                    throw KaTeXError.engine((r["failure"] as? String) ?? "no MathML in the result")
+                }
+                return markup
+            })
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as KaTeXError {
+            result = .failure(error)
+        } catch {
+            try Task.checkCancellation()
+            throw KaTeXError.engine(String(describing: error)) // transient: not cached
+        }
+        try Task.checkCancellation()
+        if case .failure(KaTeXError.engine) = result {} else { mathMLCache.store(key, result) }
         return try result.get()
     }
 
