@@ -8,7 +8,7 @@
 3. Ensure CI passes on the release commit and the README requirements and
    supported-platform claims match the evidence.
 4. Set the version and release date in `CITATION.cff` and the `from:` version
-   in the README and `GettingStarted.md`.
+   in the README.
 5. Commit the release changes, create an annotated version tag on that commit,
    and publish release notes with the user-visible changes and the KaTeX
    version. The Swift Package Index rebuilds the documentation for the new tag.
