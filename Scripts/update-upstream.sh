@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Replaces the bundled katex with an exact npm version after checking the registry integrity.
-# Policy (chat-library ADR-0016): adopt a version only after it has been public for two weeks.
+# Policy: adopt a version only after it has been public for two weeks; the script reports the date.
 #   Scripts/update-upstream.sh <version>
 set -euo pipefail
 VERSION="${1:?usage: Scripts/update-upstream.sh <version>}"
