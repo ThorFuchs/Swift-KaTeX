@@ -157,6 +157,9 @@ public struct ArtworkKey: Hashable, Codable, Sendable {
         revision = Self.currentRevision
     }
 
+    /// The engine version that produced the artwork, as in ``Artwork/engineVersion``.
+    public var engineVersion: String { "katex-\(katexVersion)+swift-katex.\(revision)" }
+
     /// A SHA-256 of every field, as lowercase hexadecimal: a file name for a disk cache.
     public var digest: String {
         let canonical = [texSHA256, displayMode ? "display" : "inline", optionsDigest, katexVersion,

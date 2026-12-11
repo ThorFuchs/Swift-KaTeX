@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
+// Shared engine host, revision 1. This file is byte-identical in Swift-Mermaid
+// and Swift-KaTeX; change both together and update the SHA-256 recorded in
+// Documentation/ENGINE-PACKAGE-CONTRACT.md.
 import CoreGraphics
 import Foundation
 import WebKit
@@ -12,7 +15,10 @@ import AppKit
 /// - Every `http`/`https` load is blocked; the page reads only its own resource directory.
 /// - Calls are serialized: one render at a time owns the page.
 @MainActor final class WebRenderHost: NSObject, WKNavigationDelegate {
+    /// Why a page operation failed: loading, a deadline, or an unexpected JavaScript result.
     enum Failure: Error, Sendable { case load(String), timeout, badResult }
+    /// The page's view, as passed to operations.
+    typealias View = WKWebView
 
     private let page: URL
     private let readAccess: URL
@@ -28,7 +34,12 @@ import AppKit
         let deadline: Task<Void, Never>
     }
     private var waiters: [Waiter] = []
+    private var unloadWhenIdle = false
 
+    /// Creates a host for a bundled page; the view is created on first use.
+    /// - Parameters:
+    ///   - page: The HTML file to load.
+    ///   - readAccess: The directory the page may read, normally the page's directory.
     init(page: URL, readAccess: URL) {
         self.page = page
         self.readAccess = readAccess
@@ -44,6 +55,26 @@ import AppKit
         return try await body(view)
     }
 
+    /// Runs `body` with exclusive use of the page across several operations.
+    ///
+    /// `body` receives a function that returns the loaded page, loading a new
+    /// one if an earlier operation discarded it after a timeout.
+    func exclusiveSession<T>(queueTimeout: Duration = .seconds(60), _ body: (@MainActor () async throws -> WKWebView) async throws -> T) async throws -> T {
+        try await acquire(timeout: queueTimeout)
+        defer { release() }
+        try Task.checkCancellation()
+        return try await body {
+            try Task.checkCancellation()
+            return try await self.loadedView()
+        }
+    }
+
+    /// Releases the page now, or when the current and queued operations finish.
+    func unload() {
+        if busy { unloadWhenIdle = true } else { discard() }
+    }
+
+    /// Waits in FIFO order for exclusive use of the page, bounded by `timeout`.
     private func acquire(timeout: Duration) async throws {
         try Task.checkCancellation()
         guard busy else { busy = true; return }
@@ -62,6 +93,7 @@ import AppKit
         }
     }
 
+    /// Fails a queued waiter after its deadline or cancellation.
     private func removeWaiter(_ id: UUID, error: any Error) {
         guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
         let waiter = waiters.remove(at: index)
@@ -69,8 +101,13 @@ import AppKit
         waiter.continuation.resume(throwing: error)
     }
 
+    /// Hands the page to the next waiter, or marks it idle and unloads it if requested.
     private func release() {
-        guard !waiters.isEmpty else { busy = false; return }
+        guard !waiters.isEmpty else {
+            busy = false
+            if unloadWhenIdle { unloadWhenIdle = false; discard() }
+            return
+        }
         let waiter = waiters.removeFirst()
         waiter.deadline.cancel()
         waiter.continuation.resume()
@@ -146,6 +183,7 @@ import AppKit
         #endif
     }
 
+    /// Drops the view so the next operation loads a fresh page.
     private func discard() {
         webView?.navigationDelegate = nil
         webView = nil
@@ -154,6 +192,7 @@ import AppKit
         #endif
     }
 
+    /// Returns the loaded page, creating and loading it with the offline content rules if needed.
     private func loadedView() async throws -> WKWebView {
         if let webView { return webView }
         let configuration = WKWebViewConfiguration()
@@ -170,11 +209,6 @@ import AppKit
         let view = WKWebView(frame: frame, configuration: configuration)
         view.navigationDelegate = self
         #if canImport(AppKit)
-        // macOS has no public API that disables WKWebView's opaque base background
-        // (`underPageBackgroundColor` only colors the overscroll area). Without this,
-        // every PDF would carry a white rectangle behind the formula. The key is the
-        // long-standing KVC route used by shipping apps; on iOS the public
-        // `isOpaque`/`backgroundColor` below do the same.
         view.setValue(false, forKey: "drawsBackground")
         let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = view

@@ -31,9 +31,9 @@ import Testing
         do {
             _ = try await renderer.mathML(#"\notacommand{x}"#)
             Issue.record("accepted an undefined command")
-        } catch KaTeXError.parse(let message, let position) {
-            #expect(message.contains("Undefined control sequence"))
-            #expect(position == 0)
+        } catch KaTeXError.parse(let diagnostic) {
+            #expect(diagnostic.message.contains("Undefined control sequence"))
+            #expect(diagnostic.utf16Offset == 0 && diagnostic.line == 1 && diagnostic.column == 1)
         } catch {
             Issue.record("unexpected \(error)")
         }
@@ -88,7 +88,25 @@ import Testing
     @Test func pngRejectsInvalidScales() async throws {
         let art = try await renderer.render("x")
         for scale: CGFloat in [0, -1, .infinity, .nan, 100_000] {
-            #expect(throws: KaTeXError.self, "scale \(scale)") { try art.png(scale: scale) }
+            do {
+                _ = try art.png(scale: scale)
+                Issue.record("accepted scale \(scale)")
+            } catch KaTeXError.invalidOptions {}
         }
+    }
+
+    @Test func prewarmAndReset() async throws {
+        let renderer = KaTeXRenderer()
+        await renderer.prewarm()
+        await renderer.prewarm()
+        let first = try await renderer.render(#"\frac{a}{b}"#)
+        #expect(renderer.cached(#"\frac{a}{b}"#) != nil)
+        renderer.reset()
+        #expect(renderer.cached(#"\frac{a}{b}"#) == nil)
+        // The store keeps the reference artwork across a reset.
+        let second = try await renderer.render(#"\frac{a}{b}"#)
+        #expect(second.pdf == first.pdf && second.size == first.size)
+        let fresh = try await KaTeXRenderer().render(#"\sqrt{x}"#)
+        #expect(fresh.engineVersion == KaTeXRenderer.engineVersion)
     }
 }

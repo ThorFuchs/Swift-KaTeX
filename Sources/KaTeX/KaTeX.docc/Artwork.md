@@ -8,6 +8,7 @@
 - ``size``
 - ``baseline``
 - ``fontSize``
+- ``engineVersion``
 
 ### Measuring in ems
 
@@ -20,7 +21,7 @@
 
 ### Creating and storing artwork
 
-- ``init(pdf:size:baseline:fontSize:)``
+- ``init(pdf:size:baseline:fontSize:engineVersion:)``
 - ``init(from:)``
 - ``encode(to:)``
 

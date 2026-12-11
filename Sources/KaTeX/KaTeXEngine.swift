@@ -77,7 +77,7 @@ public final class KaTeXEngine: @unchecked Sendable {
         }
         guard let value = result?.toDictionary() else { throw KaTeXError.engine("no result") }
         if let message = value["error"] as? String {
-            throw KaTeXError.parse(message, position: (value["position"] as? NSNumber)?.intValue)
+            throw KaTeXError.parse(KaTeXDiagnostic(message: message, utf16Offset: (value["position"] as? NSNumber)?.intValue, in: tex))
         }
         guard let markup = value["markup"] as? String else {
             throw KaTeXError.engine((value["failure"] as? String) ?? "no markup in the result")

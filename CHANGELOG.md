@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.5.0 (unreleased)
+
+Aligns Swift-KaTeX with Swift-Mermaid under a shared
+[engine package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md).
+
+### Breaking
+
+- `KaTeXError.parse` carries a `KaTeXDiagnostic` instead of a message and a
+  position: `parse(KaTeXDiagnostic)`. The diagnostic has `message`, the 1-based
+  `line` and `column` and the zero-based `utf16Offset` of the offending token,
+  all in UTF-16 code units. Patterns such as
+  `catch KaTeXError.parse(let message, let position)` become
+  `catch KaTeXError.parse(let diagnostic)` with `diagnostic.message` and
+  `diagnostic.utf16Offset`. `KaTeXDiagnostic` is `ExpressibleByStringLiteral`.
+- New case `KaTeXError.invalidOptions(String)` for invalid arguments: an
+  unsupported color, a font size or PNG scale that isn't finite and positive,
+  an image over `Artwork.maximumPixelCount`, and invalid `KaTeXOptions`. These
+  were `KaTeXError.engine` before. Exhaustive `switch` statements need a new branch.
+
+### Added
+
+- `KaTeXRenderer.prewarm()` loads WebKit, the page, KaTeX's fonts and the
+  JavaScriptCore context ahead of the first formula; `reset()` empties the
+  in-memory caches and releases the WebKit view, keeping the store.
+- `KaTeXRenderer.engineVersion`, `Artwork.engineVersion` (encoded with the
+  artwork; empty when decoding data from 0.4.0) and `ArtworkKey.engineVersion`.
+- `Documentation/ENGINE-PACKAGE-CONTRACT.md`, shared with Swift-Mermaid, and a
+  test that keeps `WebRenderHost.swift` identical to the shared host.
+- `CITATION.cff`, `SUPPORT.md`, `RELEASING.md`, `.editorconfig`, `.spi.yml` for
+  hosted documentation, `CODEOWNERS` and Dependabot for GitHub Actions.
+
+### Changed
+
+- `WebRenderHost.swift` is the shared host, which adds multi-operation sessions
+  and unloading when idle.
+- `MathView` shows the diagnostic's position with the reason.
+- CI pins its actions, runs release tests and the benchmark on every build,
+  builds for the visionOS Simulator, and checks scripts on Linux.
+- The README's related projects list the companion packages.
+- Output is unchanged: `ArtworkKey.currentRevision` stays 2.
+
 ## 0.4.0
 
 ### Added

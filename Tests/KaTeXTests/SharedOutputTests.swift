@@ -73,6 +73,14 @@ import Testing
         #expect(decoded.pdf == small.pdf && decoded.size == small.size)
         #expect(decoded.baseline == small.baseline && decoded.fontSize == small.fontSize)
         #expect(decoded.page != nil)
+        #expect(art.engineVersion == KaTeXRenderer.engineVersion && small.engineVersion == art.engineVersion)
+        #expect(decoded.engineVersion == KaTeXRenderer.engineVersion)
+
+        // Artwork written before engineVersion existed decodes with an empty one.
+        var legacy = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(art)) as? [String: Any])
+        legacy["engineVersion"] = nil
+        let old = try JSONDecoder().decode(Artwork.self, from: JSONSerialization.data(withJSONObject: legacy))
+        #expect(old.engineVersion.isEmpty && old.size == art.size)
 
         let corrupt = #"{"pdf":"AAAA","width":1,"height":1,"baseline":1,"fontSize":1}"#
         #expect(throws: DecodingError.self) { try JSONDecoder().decode(Artwork.self, from: Data(corrupt.utf8)) }
@@ -137,16 +145,27 @@ import Testing
         do {
             _ = try engine.renderHTML(#"a + \notacommand"#)
             Issue.record("accepted an undefined command")
-        } catch KaTeXError.parse(let message, let position) {
-            #expect(message.contains("Undefined control sequence"))
-            #expect(position == 4)
+        } catch KaTeXError.parse(let diagnostic) {
+            #expect(diagnostic.message.contains("Undefined control sequence"))
+            #expect(diagnostic.utf16Offset == 4 && diagnostic.line == 1 && diagnostic.column == 5)
         }
         let source = "é + \\bad"
         do {
             _ = try engine.mathML(source)
-        } catch KaTeXError.parse(_, let position?) {
+        } catch KaTeXError.parse(let diagnostic) {
+            let position = try #require(diagnostic.utf16Offset)
             let index = String.Index(utf16Offset: position, in: source)
             #expect(source[index...] == "\\bad")
+        }
+        // Lines and columns count UTF-16 code units; CRLF is one line end.
+        let multiline = "a \\\\\r\n\u{1F600} + \\bad"
+        do {
+            _ = try engine.mathML(multiline)
+            Issue.record("accepted an undefined command")
+        } catch KaTeXError.parse(let diagnostic) {
+            #expect(diagnostic.line == 2 && diagnostic.column == 6, "\(diagnostic)")
+            let offset = try #require(diagnostic.utf16Offset)
+            #expect(multiline[String.Index(utf16Offset: offset, in: multiline)...] == "\\bad")
         }
         #expect(throws: KaTeXError.tooLong) {
             try engine.renderHTML(String(repeating: "x", count: KaTeXRenderer.maximumSourceLength + 1))
@@ -176,6 +195,43 @@ import Testing
 }
 
 /// Reference-size artwork, the store and batches.
+/// The contract's diagnostics, errors and versions, without WebKit.
+@Suite struct ContractShapes {
+    @Test func diagnosticsDeriveLinesAndColumnsFromTheOffset() {
+        let literal: KaTeXDiagnostic = "Undefined control sequence"
+        #expect(literal == KaTeXDiagnostic(message: "Undefined control sequence") && literal.description == literal.message)
+        #expect(KaTeXError.parse("x") == .parse(KaTeXDiagnostic(message: "x")))
+        let first = KaTeXDiagnostic(message: "m", utf16Offset: 4, in: "a + \\bad")
+        #expect(first.line == 1 && first.column == 5 && first.utf16Offset == 4)
+        #expect(first.description == "Line 1, column 5: m")
+        let crlf = KaTeXDiagnostic(message: "m", utf16Offset: 11, in: "a \\\\\r\n\u{1F600} + \\bad")
+        #expect(crlf.line == 2 && crlf.column == 6)
+        let cr = KaTeXDiagnostic(message: "m", utf16Offset: 2, in: "a\rb")
+        #expect(cr.line == 2 && cr.column == 1)
+        for offset in [nil, -1, 99] {
+            let none = KaTeXDiagnostic(message: "m", utf16Offset: offset, in: "abc")
+            #expect(none.line == nil && none.column == nil && none.utf16Offset == nil)
+        }
+    }
+
+    @Test func invalidArgumentsAreInvalidOptions() throws {
+        #expect(throws: KaTeXError.invalidOptions("unsupported color \"nope\"; use #rrggbb, #rrggbbaa or rgb()")) {
+            try KaTeXRenderer.artworkKey("x", color: "nope")
+        }
+        #expect(throws: KaTeXError.self) { try KaTeXEngine.shared.mathML("x", options: KaTeXOptions(maxExpand: -1)) }
+        do {
+            _ = try KaTeXEngine.shared.mathML("x", options: KaTeXOptions(maxSize: .nan))
+            Issue.record("accepted an invalid maxSize")
+        } catch KaTeXError.invalidOptions {}
+    }
+
+    @Test func engineVersionNamesKaTeXAndTheRevision() throws {
+        #expect(KaTeXRenderer.engineVersion == "katex-\(KaTeXRenderer.katexVersion)+swift-katex.\(ArtworkKey.currentRevision)")
+        let key = try KaTeXRenderer.artworkKey("x")
+        #expect(key.engineVersion == KaTeXRenderer.engineVersion)
+    }
+}
+
 @MainActor @Suite(.serialized) struct SharedArtwork {
     actor RecordingStore: ArtworkStore {
         var entries: [ArtworkKey: Artwork] = [:]
@@ -233,10 +289,10 @@ import Testing
         #expect(results.count == requests.count)
         let a = try results[0].get(), b = try results[3].get()
         #expect(a.pdf == b.pdf && abs(b.size.width - 2 * a.size.width) < 1e-9)
-        guard case .failure(.parse(_, let position)) = results[1] else { Issue.record("expected a parse error"); return }
-        #expect(position == 4)
+        guard case .failure(.parse(let diagnostic)) = results[1] else { Issue.record("expected a parse error"); return }
+        #expect(diagnostic.utf16Offset == 4)
         #expect(try results[2].get().size.width > 20)
-        guard case .failure(.engine) = results[4] else { Issue.record("expected a color error"); return }
+        guard case .failure(.invalidOptions) = results[4] else { Issue.record("expected a color error"); return }
 
         // Batch and single rendering produce the same measurements.
         let single = try await KaTeXRenderer().render(#"\int_0^1 x\,dx"#, fontSize: 20, color: "#ff0000")

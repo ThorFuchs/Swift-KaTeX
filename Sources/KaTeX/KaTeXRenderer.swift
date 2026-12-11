@@ -2,26 +2,6 @@
 import CoreGraphics
 import Foundation
 
-/// A formula parsing, input-length, or rendering failure.
-///
-/// ``MathView`` displays the source when rendering fails. Cancellation is
-/// reported separately as `CancellationError`.
-public enum KaTeXError: Error, Sendable, Equatable {
-    /// KaTeX rejected the TeX, for example an undefined control sequence.
-    ///
-    /// The message is KaTeX's. The position, when KaTeX reports one, is the
-    /// zero-based offset of the offending token in the source, counted in
-    /// UTF-16 code units; `String.Index(utf16Offset:in:)` converts it.
-    case parse(String, position: Int?)
-    /// The source exceeds `KaTeXRenderer.maximumSourceLength`.
-    case tooLong
-    /// The engine failed, timed out, or returned no measurable result, or an
-    /// argument such as the color or font size was invalid.
-    ///
-    /// The associated string is diagnostic text rather than a stable error code.
-    case engine(String)
-}
-
 /// Renders TeX into vector PDF artwork using an offscreen WebKit view, and into
 /// MathML or HTML using JavaScriptCore.
 ///
@@ -30,13 +10,20 @@ public enum KaTeXError: Error, Sendable, Equatable {
 /// work. A formula is drawn once per color and options at
 /// ``referenceFontSize`` and scaled to every requested size, so changing the
 /// size never renders again. Parse errors are cached too; transient engine
-/// failures aren't. Renderer operations are main-actor isolated, except
+/// failures aren't. Keep one long-lived renderer, call ``prewarm()`` early, and
+/// call ``reset()`` under memory pressure. Renderer operations are main-actor isolated, except
 /// ``renderHTML(_:displayMode:options:)``. ``KaTeXEngine`` renders strings from any thread.
 @MainActor public final class KaTeXRenderer {
     /// The renderer used by math views without an injected renderer.
     public static let shared = KaTeXRenderer()
     /// Exact upstream version bundled in this package.
     public nonisolated static let katexVersion = "0.19.1"
+    /// An opaque identifier of the rendering engine, stored in ``Artwork/engineVersion``.
+    ///
+    /// It changes whenever the bundled KaTeX or this package's rendering
+    /// changes in a way that can alter output. Discard persisted artwork whose
+    /// engine version differs from this value.
+    public nonisolated static let engineVersion = "katex-\(katexVersion)+swift-katex.\(ArtworkKey.currentRevision)"
     /// The maximum accepted source length, measured in Swift characters.
     public nonisolated static let maximumSourceLength = 20_000
     /// The point size at which formulas are drawn before scaling.
@@ -114,11 +101,11 @@ public enum KaTeXError: Error, Sendable, Equatable {
     ///   - color: A CSS color in a form ``ArtworkKey/RGBA/init(css:)`` accepts.
     ///   - options: The KaTeX options.
     /// - Returns: The key the renderer uses with its ``store``.
-    /// - Throws: ``KaTeXError/engine(_:)`` if the color isn't accepted.
+    /// - Throws: ``KaTeXError/invalidOptions(_:)`` if the color isn't accepted.
     public nonisolated static func artworkKey(_ tex: String, displayMode: Bool = true, color: String = "#000000",
                                               options: KaTeXOptions = .default) throws -> ArtworkKey {
         guard let rgba = ArtworkKey.RGBA(css: color) else {
-            throw KaTeXError.engine("unsupported color \"\(color)\"; use #rrggbb, #rrggbbaa or rgb()")
+            throw KaTeXError.invalidOptions("unsupported color \"\(color)\"; use #rrggbb, #rrggbbaa or rgb()")
         }
         return ArtworkKey(tex: tex, displayMode: displayMode, options: options, color: rgba)
     }
@@ -191,7 +178,7 @@ public enum KaTeXError: Error, Sendable, Equatable {
 
     private func prepare(_ request: Request) throws -> Prepared {
         guard request.tex.count <= Self.maximumSourceLength else { throw KaTeXError.tooLong }
-        guard request.fontSize.isFinite, request.fontSize > 0 else { throw KaTeXError.engine("fontSize must be finite and positive") }
+        guard request.fontSize.isFinite, request.fontSize > 0 else { throw KaTeXError.invalidOptions("fontSize must be finite and positive") }
         try request.options.validate()
         let key = try Self.artworkKey(request.tex, displayMode: request.displayMode, color: request.color, options: request.options)
         return Prepared(request: request, key: key, css: key.color.css)
@@ -271,7 +258,8 @@ public enum KaTeXError: Error, Sendable, Equatable {
             var results: [Result<Artwork, KaTeXError>] = []
             for (job, item) in zip(group, measured) {
                 if let message = item["error"] as? String {
-                    results.append(.failure(.parse(message, position: (item["position"] as? NSNumber)?.intValue)))
+                    let offset = (item["position"] as? NSNumber)?.intValue
+                    results.append(.failure(.parse(KaTeXDiagnostic(message: message, utf16Offset: offset, in: job.request.tex))))
                     continue
                 }
                 guard let x = item["x"] as? Double, let y = item["y"] as? Double,
@@ -289,6 +277,36 @@ public enum KaTeXError: Error, Sendable, Equatable {
             }
             return results
         }
+    }
+
+    // MARK: Lifecycle
+
+    /// Starts WebKit, loads the page and KaTeX's fonts, and creates the
+    /// JavaScriptCore context, ahead of the first formula.
+    ///
+    /// Call this once, early, on a renderer you keep. It waits for any render
+    /// in progress. Failures are ignored; a later render reports them. Calling
+    /// it again on a ready renderer is cheap.
+    public func prewarm() async {
+        let engine = engine
+        let strings = Task.detached(priority: .utility) { _ = try? engine.mathML("x") }
+        _ = try? await host.exclusive { view in
+            try await self.host.call(view, "return await globalThis.prewarmKaTeX();", arguments: [:], timeout: .seconds(30))
+        }
+        await strings.value
+    }
+
+    /// Empties the in-memory caches and releases the WebKit view to reduce memory use.
+    ///
+    /// Call it when the system reports memory pressure. A render in progress
+    /// completes first; the view is released once the renderer is idle. The
+    /// ``store`` isn't emptied. The next render starts WebKit again, so call
+    /// ``prewarm()`` afterward if a formula is expected soon.
+    public func reset() {
+        cache.removeAll()
+        parseFailures.removeAll()
+        mathMLCache.removeAll()
+        host.unload()
     }
 
     // MARK: Strings
@@ -380,4 +398,5 @@ struct RenderRequestID: Hashable {
 
     func value(_ key: Key) -> Result<Value, KaTeXError>? { cache.object(forKey: CacheKey(key))?.value }
     func store(_ key: Key, _ value: Result<Value, KaTeXError>) { cache.setObject(Box(value), forKey: CacheKey(key)) }
+    func removeAll() { cache.removeAllObjects() }
 }

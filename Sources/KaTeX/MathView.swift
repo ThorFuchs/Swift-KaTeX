@@ -127,7 +127,8 @@ public struct MathView: View {
     private func apply(_ result: Result<Artwork, any Error>) {
         switch result {
         case .success(let artwork): state = .ready(artwork)
-        case .failure(KaTeXError.parse(let message, _)): state = .failed(message)
+        case .failure(KaTeXError.parse(let diagnostic)): state = .failed(diagnostic.description)
+        case .failure(KaTeXError.invalidOptions(let message)): state = .failed(message)
         case .failure(KaTeXError.tooLong): state = .failed("Formula too long to render")
         case .failure: state = .failed("Formula could not be rendered")
         }

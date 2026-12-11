@@ -30,7 +30,9 @@ Scripts/build-docc.sh
 
 `Scripts/build-docc.sh` checks that every public symbol is documented,
 type-checks the guide examples and builds the DocC archive with warnings as
-errors. CI runs the same steps on macOS and runs the tests on the iOS Simulator.
+errors. CI runs the same steps on macOS, release tests and the benchmark, the
+tests on the iOS Simulator and a visionOS build, and a Linux job that checks
+the scripts with `shellcheck` and the page script and manifests.
 
 ## Making a change
 
@@ -42,6 +44,10 @@ errors. CI runs the same steps on macOS and runs the tests on the iOS Simulator.
   change in the pull request and under "Breaking" in the changelog.
 - Follow the style of the surrounding code. New files start with the
   `// SPDX-License-Identifier: Apache-2.0` header.
+- Follow the [engine package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md)
+  shared with Swift-Mermaid. `WebRenderHost.swift` is the shared host: change
+  it in both packages together and update the checksum in the contract.
+- Keep files in the style of [`.editorconfig`](.editorconfig).
 - Don't edit the files in `Sources/KaTeX/Resources/katex` by hand. Update
   KaTeX with `Scripts/update-upstream.sh`, as described in the README.
 
