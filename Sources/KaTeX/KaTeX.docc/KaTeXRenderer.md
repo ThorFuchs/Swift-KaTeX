@@ -7,6 +7,11 @@
 - ``shared``
 - ``init(store:engine:)``
 
+### Managing the renderer's lifecycle
+
+- ``prewarm()``
+- ``reset()``
+
 ### Rendering artwork
 
 - ``render(_:displayMode:fontSize:color:options:)``
@@ -29,4 +34,5 @@
 ### Inspecting the bundled engine
 
 - ``katexVersion``
+- ``engineVersion``
 - ``maximumSourceLength``

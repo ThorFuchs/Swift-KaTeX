@@ -173,11 +173,22 @@ your own `ArtworkStore` to share artwork in memory and on disk across the app:
 KaTeXRenderer.shared.store = myDiskStore  // uses ArtworkKey.digest as a file name
 ```
 
+### Keep the renderer warm
+
+Starting WebKit and loading KaTeX's fonts takes much longer than rendering a
+formula. Keep one long-lived renderer, such as `KaTeXRenderer.shared`, call
+`await renderer.prewarm()` when a document opens, and call `renderer.reset()`
+under memory pressure; it empties the in-memory caches and releases the WebKit
+view but keeps the `ArtworkStore`. A render that times out is tried once more
+on a fresh page.
+
 ### Handle errors
 
-A rejected formula throws `KaTeXError.parse(message, position:)`, with KaTeX's
-message and the zero-based UTF-16 offset of the offending token. `MathView`
-shows the source and the reason instead of a blank.
+A rejected formula throws `KaTeXError.parse(diagnostic)`: a `KaTeXDiagnostic`
+with KaTeX's message and the line, column and UTF-16 offset of the offending
+token. Invalid colors, sizes, scales and options throw
+`KaTeXError.invalidOptions`. `MathView` shows the source and the reason instead
+of a blank.
 
 ## How it works
 
@@ -237,9 +248,20 @@ The DocC catalog covers the API, guides and a TeX notation reference:
 In Xcode, choose **Product > Build Documentation** to browse it.
 Changes are listed in the [CHANGELOG](CHANGELOG.md).
 
-## Related project
+## Related projects
 
-[Swift-MD](https://github.com/ThorFuchs/Swift-MD) writes Markdown as HTML, EPUB, Typst, DOCX, ODT and LaTeX. It doesn't render math itself: a host renders each formula with this package and passes the result to Swift-MD's writers, as MathML for HTML and EPUB, PNG for DOCX and ODT, and PDF for Typst and LaTeX.
+Swift-KaTeX is one of a family of public Swift packages for Markdown documents
+with code, math and diagrams. It and Swift-Mermaid follow the same
+[engine package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md): the same
+WebKit host, API shape, output formats and project setup.
+
+| Package | Relationship |
+| --- | --- |
+| [Swift-Mermaid](https://github.com/ThorFuchs/Swift-Mermaid) | Mermaid diagrams for SwiftUI with the same design: bundled Mermaid in offscreen WebKit, producing vector PDF, SVG and PNG artwork. |
+| [Swift-GFM](https://github.com/ThorFuchs/Swift-GFM) | GitHub Flavored Markdown parsing with typed ASTs, source positions and math recognition; a host renders the formulas it finds here. |
+| [Swift-MD](https://github.com/ThorFuchs/Swift-MD) | Writes Markdown as HTML, EPUB, Typst, DOCX, ODT and LaTeX. It doesn't render math itself: a host renders each formula with this package and passes the result to Swift-MD's writers, as MathML for HTML and EPUB, PNG for DOCX and ODT, and PDF for Typst and LaTeX. |
+| [Swift-Typst](https://github.com/ThorFuchs/Swift-Typst) | Embedded Typst for PDF generation, which can place this package's PDF or PNG artwork. |
+| [Swift-Highlight](https://github.com/ThorFuchs/Swift-Highlight) | Native syntax highlighting for the code next to your formulas. |
 
 ## Requirements
 

@@ -4,6 +4,7 @@
 
 ### Handling failures
 
-- ``parse(_:position:)``
+- ``parse(_:)``
 - ``tooLong``
+- ``invalidOptions(_:)``
 - ``engine(_:)``

@@ -35,6 +35,11 @@ public final class Artwork: @unchecked Sendable, Codable {
     public let baseline: CGFloat
     /// The font size, in points, that ``size`` and ``baseline`` correspond to.
     public let fontSize: CGFloat
+    /// The ``KaTeXRenderer/engineVersion`` that produced this artwork.
+    ///
+    /// Artwork decoded from data written before this property existed has an
+    /// empty engine version.
+    public let engineVersion: String
     /// Immutable after creation; only read for drawing.
     let page: CGPDFPage?
 
@@ -47,11 +52,14 @@ public final class Artwork: @unchecked Sendable, Codable {
     ///   - size: The artwork size in points at `fontSize`.
     ///   - baseline: The baseline in points from the top.
     ///   - fontSize: The font size in points that `size` and `baseline` correspond to.
-    public init(pdf: Data, size: CGSize, baseline: CGFloat, fontSize: CGFloat = KaTeXRenderer.referenceFontSize) {
+    ///   - engineVersion: The ``KaTeXRenderer/engineVersion`` that produced the artwork.
+    public init(pdf: Data, size: CGSize, baseline: CGFloat, fontSize: CGFloat = KaTeXRenderer.referenceFontSize,
+                engineVersion: String = KaTeXRenderer.engineVersion) {
         self.pdf = pdf
         self.size = size
         self.baseline = baseline
         self.fontSize = fontSize
+        self.engineVersion = engineVersion
         page = CGDataProvider(data: pdf as CFData).flatMap(CGPDFDocument.init)?.page(at: 1)
     }
 
@@ -61,6 +69,7 @@ public final class Artwork: @unchecked Sendable, Codable {
         size = CGSize(width: artwork.size.width * factor, height: artwork.size.height * factor)
         baseline = artwork.baseline * factor
         self.fontSize = fontSize
+        engineVersion = artwork.engineVersion
         page = artwork.page
     }
 
@@ -87,7 +96,7 @@ public final class Artwork: @unchecked Sendable, Codable {
         return Artwork(sharing: self, fontSize: fontSize)
     }
 
-    private enum CodingKeys: String, CodingKey { case pdf, width, height, baseline, fontSize }
+    private enum CodingKeys: String, CodingKey { case pdf, width, height, baseline, fontSize, engineVersion }
 
     /// Decodes artwork encoded by ``encode(to:)``.
     ///
@@ -101,10 +110,12 @@ public final class Artwork: @unchecked Sendable, Codable {
         let height = try c.decode(Double.self, forKey: .height)
         let baseline = try c.decode(Double.self, forKey: .baseline)
         let fontSize = try c.decode(Double.self, forKey: .fontSize)
+        let engineVersion = try c.decodeIfPresent(String.self, forKey: .engineVersion) ?? ""
         guard [width, height, fontSize].allSatisfy({ $0.isFinite && $0 > 0 }), baseline.isFinite else {
             throw DecodingError.dataCorrupted(.init(codingPath: c.codingPath, debugDescription: "invalid artwork measurements"))
         }
-        self.init(pdf: pdf, size: CGSize(width: width, height: height), baseline: baseline, fontSize: fontSize)
+        self.init(pdf: pdf, size: CGSize(width: width, height: height), baseline: baseline, fontSize: fontSize,
+                  engineVersion: engineVersion)
         guard page != nil else {
             throw DecodingError.dataCorrupted(.init(codingPath: c.codingPath, debugDescription: "the PDF has no page"))
         }
@@ -120,6 +131,7 @@ public final class Artwork: @unchecked Sendable, Codable {
         try c.encode(Double(size.height), forKey: .height)
         try c.encode(Double(baseline), forKey: .baseline)
         try c.encode(Double(fontSize), forKey: .fontSize)
+        try c.encode(engineVersion, forKey: .engineVersion)
     }
 
     /// The largest bitmap ``png(scale:)`` creates, in pixels.
@@ -135,14 +147,15 @@ public final class Artwork: @unchecked Sendable, Codable {
     /// - Parameter scale: Pixels per point, such as 2 or 3 for Retina screens
     ///   and 4 or more for print.
     /// - Returns: PNG data in the sRGB color space.
-    /// - Throws: ``KaTeXError/engine(_:)`` if `scale` is not finite and
-    ///   positive, the image would exceed ``maximumPixelCount``, or encoding fails.
+    /// - Throws: ``KaTeXError/invalidOptions(_:)`` if `scale` isn't finite and
+    ///   positive or the image would exceed ``maximumPixelCount``, and
+    ///   ``KaTeXError/engine(_:)`` if drawing or encoding fails.
     public func png(scale: CGFloat = 2) throws -> Data {
-        guard scale.isFinite, scale > 0 else { throw KaTeXError.engine("scale must be finite and positive") }
+        guard scale.isFinite, scale > 0 else { throw KaTeXError.invalidOptions("scale must be finite and positive") }
         let width = (size.width * scale).rounded(.up)
         let height = (size.height * scale).rounded(.up)
         guard width >= 1, height >= 1, width * height <= CGFloat(Self.maximumPixelCount) else {
-            throw KaTeXError.engine("the image would exceed \(Self.maximumPixelCount) pixels")
+            throw KaTeXError.invalidOptions("the image would exceed \(Self.maximumPixelCount) pixels")
         }
         guard let page else { throw KaTeXError.engine("the PDF has no page") }
         let box = page.getBoxRect(.mediaBox)

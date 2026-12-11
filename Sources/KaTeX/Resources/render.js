@@ -102,3 +102,9 @@ globalThis.renderTeXBatch = async function (items, fontPx) {
   });
   return { results: results };
 };
+
+// Loads every font face ahead of the first formula. Called with arguments only.
+globalThis.prewarmKaTeX = async function () {
+  await loadFonts();
+  return { ready: true };
+};

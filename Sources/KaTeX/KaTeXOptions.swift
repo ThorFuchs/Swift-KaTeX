@@ -19,7 +19,7 @@ public struct KaTeXOptions: Hashable, Sendable, Codable {
         case ignore
         /// Accept the input. KaTeX logs a warning where a console exists.
         case warn
-        /// Reject the input with ``KaTeXError/parse(_:position:)``.
+        /// Reject the input with ``KaTeXError/parse(_:)``.
         case error
     }
 
@@ -80,8 +80,8 @@ public struct KaTeXOptions: Hashable, Sendable, Codable {
 
     /// Throws if KaTeX can't use the values.
     func validate() throws {
-        guard maxExpand >= 0 else { throw KaTeXError.engine("maxExpand must not be negative") }
-        guard maxSize.isFinite, maxSize >= 0 else { throw KaTeXError.engine("maxSize must be finite and not negative") }
+        guard maxExpand >= 0 else { throw KaTeXError.invalidOptions("maxExpand must not be negative") }
+        guard maxSize.isFinite, maxSize >= 0 else { throw KaTeXError.invalidOptions("maxSize must be finite and not negative") }
     }
 
     /// The JSON-safe value passed to `render.js`, which maps it to KaTeX settings.

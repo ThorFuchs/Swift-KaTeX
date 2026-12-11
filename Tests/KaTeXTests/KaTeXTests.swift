@@ -43,9 +43,9 @@ import WebKit
 
     @Test func undefinedCommandIsAParseErrorNotABlank() async {
         await #expect(throws: KaTeXError.self) { try await renderer.render(#"\notacommand{x}"#) }
-        do { _ = try await renderer.render(#"\notacommand{x}"#) } catch KaTeXError.parse(let message, let position) {
-            #expect(message.contains("Undefined control sequence"))
-            #expect(position == 0)
+        do { _ = try await renderer.render(#"\notacommand{x}"#) } catch KaTeXError.parse(let diagnostic) {
+            #expect(diagnostic.message.contains("Undefined control sequence"))
+            #expect(diagnostic.utf16Offset == 0)
         } catch { Issue.record("unexpected \(error)") }
     }
 
@@ -120,7 +120,7 @@ import WebKit
             do {
                 _ = try await renderer.render("x", fontSize: size)
                 Issue.record("accepted invalid font size \(size)")
-            } catch KaTeXError.engine {
+            } catch KaTeXError.invalidOptions {
                 // Invalid sizes fail before reaching WebKit.
             } catch {
                 Issue.record("unexpected error: \(error)")

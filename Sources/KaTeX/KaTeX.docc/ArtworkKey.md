@@ -10,6 +10,7 @@
 ### Naming stored artwork
 
 - ``digest``
+- ``engineVersion``
 
 ### Inspecting the inputs
 

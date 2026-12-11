@@ -34,7 +34,7 @@ document-level cross-references are supported.
 ## Handle failures
 
 An unknown command, malformed group or missing argument can cause a
-``KaTeXError/parse(_:position:)`` error, with the offset of the offending token. ``MathView`` shows the source and a reason;
+``KaTeXError/parse(_:)`` error, with the position of the offending token. ``MathView`` shows the source and a reason;
 ``InlineMath`` supplies the source in place of the rendered image. Rendering
 can also fail for resource limits or a transient WebKit error. Use
 ``KaTeXRenderer/render(_:displayMode:fontSize:color:options:)`` when the caller needs
