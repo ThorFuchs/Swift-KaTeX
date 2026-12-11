@@ -1,8 +1,8 @@
 # Engine package contract
 
-Swift-Mermaid and Swift-KaTeX wrap a JavaScript rendering engine in a Swift
-package with the same architecture, API shape, output formats and project
-setup. This document is the contract both follow, and the checklist for
+Swift-Mermaid, Swift-KaTeX and Swift-ECharts wrap a JavaScript rendering
+engine in a Swift package with the same architecture, API shape, output formats
+and project setup. This document is the contract both follow, and the checklist for
 wrapping another engine. It is identical in both repositories; change it in
 both together.
 
@@ -14,11 +14,27 @@ offline, in the host that the engine needs:
 | Host | Use when the engine | Isolation | Example |
 | --- | --- | --- | --- |
 | WebKit (`WKWebView`, offscreen) | needs the DOM, layout, fonts or text measurement | main actor; JavaScript runs in WebKit's separate WebContent process | Mermaid, KaTeX artwork |
-| JavaScriptCore (`JSContext`) | produces strings without a DOM | any thread, behind a lock | KaTeX HTML and MathML |
+| JavaScriptCore (`JSContext`) | produces strings without a DOM | any thread, behind a lock | KaTeX HTML and MathML, ECharts SVG |
 | WebAssembly in WebKit | is written in C, Rust or Go | as WebKit | Graphviz, D2, Pikchr |
 
 Artwork always comes from WebKit, which draws vector PDF. String outputs that
 need no layout should come from JavaScriptCore so they work off the main actor.
+
+An engine that can produce SVG without a DOM uses both hosts (the hybrid
+pattern, as in Swift-ECharts): JavaScriptCore makes the SVG off the main actor,
+and WebKit only shows that SVG and draws it to PDF. The SVG in `Artwork` is
+then the same string that the nonisolated `svg(_:options:)` returns.
+
+### JavaScriptCore contexts
+
+- Shims for globals the engine expects but JavaScriptCore lacks (`console`,
+  timers, `requestAnimationFrame`) are defined in the package's own script,
+  which loads before the engine. They never schedule work.
+- The host may give the engine Swift functions, such as CoreText text
+  measurement for layout. Such a bridge is pure, deterministic and safe to call
+  from any thread, and never touches the network or the file system.
+- One long-lived context per engine object, created on first use and guarded
+  by a lock.
 
 ## Shared WebKit host
 
@@ -33,6 +49,14 @@ page after a timeout or a WebContent crash, and can unload the page when idle.
 
 A test in each package checks this checksum. To change the host, change it in
 every package, then update the checksum here and in every copy of this document.
+
+## Input
+
+- Text languages (Mermaid, TeX) are passed as they are. Structured input is
+  JSON only (RFC 8259), so it can't contain JavaScript functions or comments.
+- Swift validates the input before the engine sees it: size, syntax with
+  UTF-16 positions, and anything that would load or link an external resource
+  (URLs, `image://`, `data:`, link keys), which is rejected as a parse error.
 
 ## Public API
 
@@ -60,6 +84,10 @@ domain types (`MathView`, `InlineMath`), but keeps this shape.
     public nonisolated static let maximumSourceLength: Int
 }
 ```
+
+A package whose engine produces strings without WebKit (HTML, MathML, SVG)
+also offers them as nonisolated, synchronous methods on the renderer and on
+a `Sendable` engine class (`KaTeXEngine`, `EChartsEngine`).
 
 - **Options.** `XOptions` (or `XRenderOptions`) is `Hashable`, `Sendable` and
   `Codable` where possible, and has a stable textual `digest` for keys.
@@ -113,13 +141,13 @@ resolution metadata of `72 × scale` pixels per inch, so apps place it at `size`
 `png(scale:)` reports an invalid scale or an oversized image as
 `invalidOptions` and drawing or encoding failures as `engine`.
 
-| Format | Mermaid | KaTeX | Source |
-| --- | --- | --- | --- |
-| PDF | ✓ | ✓ | WebKit |
-| PNG | ✓ | ✓ | rasterized PDF |
-| SVG | ✓ | – | the engine; KaTeX has no SVG output |
-| HTML | – | ✓ | JavaScriptCore, with the stylesheet and fonts |
-| MathML | – | ✓ | JavaScriptCore |
+| Format | Mermaid | KaTeX | ECharts | Source |
+| --- | --- | --- | --- | --- |
+| PDF | ✓ | ✓ | ✓ | WebKit |
+| PNG | ✓ | ✓ | ✓ | rasterized PDF |
+| SVG | ✓ | – | ✓ | the engine (ECharts in JavaScriptCore); KaTeX has no SVG output |
+| HTML | – | ✓ | – | JavaScriptCore, with the stylesheet and fonts |
+| MathML | – | ✓ | – | JavaScriptCore |
 
 Offer every format the engine produces natively, plus PDF and PNG. Don't
 convert between vector formats in Swift; Apple platforms have no PDF-to-SVG
@@ -131,7 +159,7 @@ or HTML-to-SVG conversion.
   back to the source with a short reason on failure, offers **Show Source** and
   **Copy Source**, and exposes the source to VoiceOver.
 - The renderer comes from an environment modifier (`.mermaidRenderer(_:)`,
-  `.mathRenderer(_:)`) and defaults to `shared`.
+  `.mathRenderer(_:)`, `.echartsRenderer(_:)`) and defaults to `shared`.
 - The view never upscales unless asked, keeps the aspect ratio, and re-renders
   only when its inputs change. Cached results appear without a progress state.
 
@@ -159,7 +187,8 @@ or HTML-to-SVG conversion.
 ## Security
 
 - The engine runs in its most restrictive mode (Mermaid `strict`, KaTeX
-  `trust: false` by default). Source can't change security settings or limits.
+  `trust: false` by default, ECharts without animation and with JSON-only
+  input). Source can't change security settings or limits.
 - No network: a content rule blocks HTTP and HTTPS, and the page's Content
   Security Policy allows only bundled resources.
 - Values copied into stylesheets or markup are validated in Swift first.
@@ -171,8 +200,12 @@ or HTML-to-SVG conversion.
   verifies its registry integrity and records file checksums in `Upstream.json`.
   The bundled engine is never edited by hand. A new upstream version is
   adopted after it has been public for two weeks.
-- `Licenses/` holds the upstream licence and the licence of every bundled
-  component and font; `NOTICE` points to them. A test checks `Upstream.json`.
+- `Licenses/` holds the upstream licence, its `NOTICE` where it has one, and
+  the licence of every bundled component and font, listed in
+  `Licenses/THIRD-PARTY.md`; `NOTICE` points to them. Where npm resolves
+  dependency ranges, the inventory comes from the engine's source map; where
+  the engine pins exact versions, from the lockfile. A test checks
+  `Upstream.json` and the inventory.
 
 ## Tests, CI and documentation
 
