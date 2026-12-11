@@ -17,7 +17,7 @@ ACTUAL="sha512-$(openssl dgst -sha512 -binary "$WORK/pkg.tgz" | base64)"
 mkdir -p "$WORK/x" && tar -xzf "$WORK/pkg.tgz" -C "$WORK/x"
 rm -rf "$DEST" && mkdir -p "$DEST"
 cp "$WORK/x/package/dist/katex.min.js" "$WORK/x/package/dist/katex.min.css" "$DEST/"; mkdir -p "$DEST/fonts"; cp "$WORK/x/package/dist/fonts/"*.woff2 "$DEST/fonts/"
-cp "$WORK/x/package/LICENSE" "$ROOT/Licenses/$(ls "$ROOT/Licenses")"
+cp "$WORK/x/package/LICENSE" "$ROOT/Licenses/KaTeX-LICENSE"
 (cd "$DEST" && python3 -I - "katex" "$VERSION" "$INTEGRITY" > "$ROOT/Upstream.json" <<'PY'
 import hashlib, json, os, sys
 files = {}
@@ -28,4 +28,8 @@ for root, _, names in os.walk('.'):
 print(json.dumps({"package": sys.argv[1], "version": sys.argv[2], "npmIntegrity": sys.argv[3], "files": dict(sorted(files.items()))}, indent=2))
 PY
 )
-echo "Updated to $VERSION. Now: set the version constant in Sources, add a CHANGELOG entry, run swift test and review the visual samples."
+echo "Updated to $VERSION. Now:"
+echo "  - set KaTeXRenderer.katexVersion and the version in NOTICE and README"
+echo "  - check the font name tables still state OFL-1.1 with the same Reserved Font Names"
+echo "    (Licenses/KaTeX-Fonts-OFL-1.1.txt); a new face must be added to NOTICE"
+echo "  - add a CHANGELOG entry, run swift test and review the visual samples"
