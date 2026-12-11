@@ -12,7 +12,7 @@ output="$(CDPATH='' cd -- "$(dirname -- "$output")" && pwd)/$(basename -- "$outp
 cd "$root"
 swift package --scratch-path "$scratch" dump-symbol-graph --skip-synthesized-members
 symbol_dir="$scratch/out/symbolgraph"
-python3 Scripts/check-symbol-documentation.py "$symbol_dir"
+python3 Scripts/check-symbol-documentation.py "$symbol_dir" KaTeX
 module_dir=$(swift build --scratch-path "$scratch" --show-bin-path)
 python3 Scripts/check-docc-examples.py "$module_dir"
 xcrun docc convert Sources/KaTeX/KaTeX.docc --additional-symbol-graph-dir "$symbol_dir" \
