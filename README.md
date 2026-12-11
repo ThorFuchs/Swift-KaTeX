@@ -173,16 +173,20 @@ Run cold, warm, cached, batch and string timings in a release build:
 SWIFT_KATEX_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --filter Benchmarks
 ```
 
-Results on Apple silicon are pending: they haven't been recorded yet.
+Results from the `benchmark` CI job (run 48676038125, commit `67f85f3`) on an
+Apple M1 virtual machine, macOS 27.0.1, Swift 6.4.2, release build. A virtual
+CI runner is slower and noisier than a local Mac, so treat these as an upper bound.
 
 | Measurement (40 formulas) | Time |
 | --- | --- |
-| Cold first render | pending |
-| Warm, new formula | pending |
-| Cached, same size / new size | pending |
-| Sequential render, per formula | pending |
-| Batch render, per formula | pending |
-| `KaTeXEngine` MathML / HTML, per formula | pending |
+| Cold first render (new WebKit page and fonts) | 2975 ms |
+| Warm, new formula | 17.2 ms |
+| Cached, same size | 0.2 ms |
+| Cached, new size (rescaled, no render) | 0.1 ms |
+| Sequential render, 40 formulas | 304.5 ms (7.6 ms each) |
+| Batch render, 40 formulas | 223.0 ms (5.6 ms each) |
+| `KaTeXEngine` MathML, 40 formulas | 16.0 ms (0.4 ms each) |
+| `KaTeXEngine` HTML, 40 formulas | 36.5 ms (0.9 ms each) |
 
 ## Related project
 
