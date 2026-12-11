@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 (unreleased)
+## 0.5.0 (2026-12-11)
 
 Aligns Swift-KaTeX with Swift-Mermaid under a shared
 [engine package contract](Documentation/ENGINE-PACKAGE-CONTRACT.md).
