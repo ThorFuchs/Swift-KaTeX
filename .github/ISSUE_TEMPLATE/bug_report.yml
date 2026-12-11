@@ -1,0 +1,44 @@
+name: Bug report
+description: A formula renders wrongly, an API misbehaves, or something crashes.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report security problems privately as described in SECURITY.md, not here.
+        Check first that KaTeX supports the command: https://katex.org/docs/supported.html
+  - type: input
+    id: version
+    attributes:
+      label: Swift-KaTeX version
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and OS version
+      placeholder: "macOS 27.2, iOS 27.2 Simulator, …"
+    validations:
+      required: true
+  - type: textarea
+    id: tex
+    attributes:
+      label: TeX source and call
+      description: The TeX, display mode, font size, color and options, or the code that fails.
+      render: swift
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happens
+      description: Include the error, such as the KaTeXError message, or a screenshot.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

@@ -24,6 +24,8 @@
 - `KaTeXRenderer.render(batch:)` and `KaTeXRenderer.Request`.
 - `Licenses/KaTeX-Fonts-OFL-1.1.txt` and a complete `NOTICE`.
 - An opt-in benchmark (`SWIFT_KATEX_BENCHMARK=1`).
+- Community files: `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1),
+  `CONTRIBUTING.md`, `SECURITY.md`, issue forms and a pull request template.
 
 ### Changed
 

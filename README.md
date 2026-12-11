@@ -262,6 +262,12 @@ Scripts/update-upstream.sh 0.19.1
 - Then update `KaTeXRenderer.katexVersion`, the version in `NOTICE` and this README, and check that the font licence and Reserved Font Names are unchanged; the script prints these steps.
 - Set `SWIFT_KATEX_SAMPLES=<dir>` while running `swift test` to write sample PDFs for a visual check in light and dark.
 
+## Contributing and security
+
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as
+described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 - Apache-2.0 for this package.
