@@ -1,7 +1,7 @@
 # Rendering and exporting artwork
 
 Render TeX independently of a SwiftUI view and obtain a vector PDF, a PNG
-image or MathML.
+image, MathML or HTML.
 
 ## Render on the main actor
 
@@ -18,9 +18,8 @@ func formulaPDF(source: String) async throws -> Data {
 
 ``Artwork/pdf`` contains the transparent, one-page vector PDF, drawn at
 ``KaTeXRenderer/referenceFontSize``; ``Artwork/size`` is the size in points at
-which to place it for the requested font size. Scale the PDF to that size when
-you embed it. ``Artwork/baseline`` is
-measured from the top. For inline formulas, it is the measured text baseline.
+which to place it for the requested font size. Scale the PDF to that size when you embed it. ``Artwork/baseline`` is measured
+from the top. For inline formulas, it is the measured text baseline.
 The PDF color is selected when calling the renderer and doesn't adapt later.
 
 ## Export a PNG image
@@ -52,7 +51,10 @@ annotation, so it fits XHTML as well as HTML. MathML has no size or color: the
 reader draws it in the surrounding text style, with its own math fonts. Parse
 errors and limits are the same as for artwork.
 
-KaTeX produces HTML and MathML. It doesn't produce SVG.
+For HTML pages that should look exactly like KaTeX, use
+``KaTeXEngine/renderHTML(_:displayMode:options:)`` with
+``KaTeXEngine/stylesheet(embeddingFonts:)``; see <doc:SharingRenderedMath>.
+KaTeX produces HTML and MathML; it doesn't produce SVG.
 
 ## Share a custom renderer
 
@@ -76,6 +78,8 @@ struct FormulaGroup: View {
 }
 ```
 
-Each renderer owns its own WebKit host and cache. Keep the instance stable for
-as long as its views should share work. An explicitly injected renderer doesn't
+Each renderer owns its own WebKit host and caches, and by default its own
+in-memory ``ArtworkStore``. Pass a shared store to
+``KaTeXRenderer/init(store:engine:)`` so renderers reuse each other's artwork.
+Keep the instance stable for as long as its views should share work. An explicitly injected renderer doesn't
 change the process-wide ``KaTeXRenderer/shared`` instance.

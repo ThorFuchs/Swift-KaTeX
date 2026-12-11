@@ -1,14 +1,16 @@
 # ``KaTeX``
 
-Display TeX mathematics in SwiftUI and export it as vector PDF artwork.
+Display TeX mathematics in SwiftUI and export it as vector PDF and PNG artwork, MathML or HTML.
 
 ## Overview
 
 Swift-KaTeX bundles KaTeX and renders formulas locally: artwork with WebKit,
-HTML and MathML with JavaScriptCore. Use
-``MathView`` to show a formula, ``InlineMath`` for an interpolated formula in
-a text paragraph, or ``KaTeXRenderer`` to obtain ``Artwork`` for a custom
-export or display flow.
+HTML and MathML with JavaScriptCore. Use ``MathView`` to show a formula,
+``InlineMath`` for an interpolated formula in a text paragraph,
+``KaTeXRenderer`` to obtain ``Artwork`` for a custom export or display flow,
+and ``KaTeXEngine`` for HTML and MathML on any thread. One ``KaTeXOptions``
+value configures every output, and ``ArtworkKey`` with an ``ArtworkStore``
+lets an app keep rendered formulas across launches.
 
 ```swift
 import KaTeX

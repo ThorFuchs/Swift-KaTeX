@@ -61,7 +61,7 @@ to the surrounding text. For other font sizes, supply a `fontSize` explicitly
 and scale it in the caller if appropriate. Formulas that are wider than the
 available line don't break internally. Very large raster images fall back to
 the source to limit memory use. For editable or semantic math text, use a
-dedicated text-layout solution rather than this image-based prototype.
+dedicated text-layout solution rather than this image-based approach.
 
 ## Set size and color
 
@@ -77,3 +77,27 @@ PDF; arbitrary foreground styles such as gradients aren't inherited.
 
 The context menu offers Show Source and Copy Source, and VoiceOver reads the
 TeX. If rendering fails, the source and a reason stay visible.
+
+## Set KaTeX options
+
+Use `.mathOptions(_:)` on a formula or an ancestor to pass ``KaTeXOptions``,
+such as macros shared by a whole document. Pass the same value to
+``KaTeXRenderer`` and ``KaTeXEngine`` for exports, so every output parses a
+formula the same way.
+
+```swift
+import KaTeX
+import SwiftUI
+
+struct DocumentFormulas: View {
+    let options = KaTeXOptions(macros: [#"\RR"#: #"\mathbb{R}"#])
+
+    var body: some View {
+        VStack {
+            MathView(#"f: \RR \to \RR"#)
+            MathView(#"x \in \RR"#, displayMode: false)
+        }
+        .mathOptions(options)
+    }
+}
+```

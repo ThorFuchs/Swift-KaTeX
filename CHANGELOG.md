@@ -33,6 +33,9 @@
   margin of `Artwork.marginEm` on each side instead, so sizes and baselines
   differ slightly from 0.3.0.
 - `mathML` runs in JavaScriptCore off the main actor instead of WebKit.
+- README reorganized (badges, usage by task, documentation links); DocC topic
+  pages for `KaTeXOptions`, `ArtworkKey` and `KaTeXEngine`; the security guide
+  covers JavaScriptCore and configurable `trust`.
 
 ### Breaking
 

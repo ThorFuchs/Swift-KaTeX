@@ -1,6 +1,21 @@
 # Swift-KaTeX
 
-TeX math for SwiftUI, rendered by the bundled [KaTeX](https://katex.org) 0.19.1 to **vector PDF artwork**.
+[![CI](https://github.com/ThorFuchs/Swift-KaTeX/actions/workflows/ci.yml/badge.svg)](https://github.com/ThorFuchs/Swift-KaTeX/actions/workflows/ci.yml)
+[![Swift 6.4](https://img.shields.io/badge/Swift-6.4-orange.svg)](https://www.swift.org)
+[![Platforms](https://img.shields.io/badge/platforms-macOS%2014%20%7C%20iOS%2017%20%7C%20visionOS%201-lightgrey.svg)](#requirements)
+[![Swift Package Manager](https://img.shields.io/badge/SwiftPM-compatible-brightgreen.svg)](#installation)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+TeX mathematics for SwiftUI and document export, typeset by the bundled
+[KaTeX](https://katex.org) 0.19.1 entirely on the device:
+
+- **Vector PDF and PNG artwork** with measured, size-independent geometry and
+  baseline, drawn by an offscreen WebKit view.
+- **MathML and HTML** from JavaScriptCore, callable from any thread.
+- **SwiftUI views** for display and inline formulas, with Dynamic Type, dark
+  mode and VoiceOver.
+- **One set of KaTeX options** for every output, and **content-keyed,
+  `Codable` artwork** for caching on disk.
 
 ## Gallery
 
@@ -38,54 +53,21 @@ targets: [
 
 ## Usage
 
+### Show formulas in SwiftUI
+
 ```swift
 import KaTeX
+import SwiftUI
 
-MathView(#"\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}"#)              // display math
-MathView(#"a^2 + b^2 = c^2"#, displayMode: false, fontSize: 15)           // inline layout
-
-let art = try await KaTeXRenderer.shared.render(#"\binom{n}{k}"#, color: "#1d1d1f")
-art.pdf       // one-page vector PDF, for export or printing
-art.size      // points
-art.baseline  // from the top, for inline alignment
-try art.png(scale: 3)  // transparent PNG, 3 pixels per point
-
-let mathML = try await KaTeXRenderer.shared.mathML(#"\binom{n}{k}"#)  // one <math> element
+struct Formulas: View {
+    var body: some View {
+        VStack {
+            MathView(#"\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}"#)   // display math
+            MathView(#"a^2 + b^2 = c^2"#, displayMode: false, fontSize: 15) // inline layout
+        }
+    }
+}
 ```
-
-### One formula, every output
-
-`KaTeXOptions` (`strict`, `maxExpand`, `maxSize`, `trust`, `macros`) is shared
-by artwork, MathML and HTML, which all run the same bundled KaTeX through the
-same option mapping. Set it for views with `.mathOptions(_:)`.
-
-```swift
-let options = KaTeXOptions(macros: [#"\RR"#: #"\mathbb{R}"#])
-
-// Artwork is drawn once at a reference size and scaled: no re-render per size.
-let art = try await KaTeXRenderer.shared.render(#"x \in \RR"#, displayMode: false, fontSize: 17, options: options)
-art.widthEm; art.heightEm; art.baselineEm; art.depthEm   // size-independent metrics
-let big = art.scaled(toFontSize: 24)                      // same PDF, new measurements
-
-// Strings from JavaScriptCore, callable from any thread, no WebKit.
-let html = try KaTeXEngine.shared.renderHTML(#"x \in \RR"#, options: options)
-let mathML = try KaTeXEngine.shared.mathML(#"x \in \RR"#, options: options)
-let css = try KaTeXEngine.stylesheet(embeddingFonts: true)   // @font-face with data: URIs
-
-// Many formulas, one WebKit layout round trip per group.
-let results = try await KaTeXRenderer.shared.render(batch: [.init("a^2"), .init(#"\sqrt{b}"#)])
-```
-
-`ArtworkKey` is a content hash (TeX SHA-256, display mode, options digest,
-KaTeX version, RGBA color, reference size, layout revision); `Artwork` is
-`Codable`. Give a renderer your own `ArtworkStore` to share artwork in memory
-and on disk across the app: `KaTeXRenderer.shared.store = myStore`. See the
-DocC guide *Sharing rendered math across outputs*.
-
-Colors are `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`/`rgba()`, `black`, `white`
-or `transparent`; other CSS color names are rejected so that equal colors
-always share one cache key. Parse errors are `KaTeXError.parse(message, position:)`,
-with KaTeX's zero-based UTF-16 offset of the offending token.
 
 The default font size follows Dynamic Type. A `fontSize` passed explicitly is
 a fixed point size; use `@ScaledMetric` in the caller if that size should scale.
@@ -114,15 +96,14 @@ paragraph wraps around it, but the formula doesn't split across lines. When
 the closure returns `Text`, the paragraph's accessibility label includes
 the TeX source. For other returned views, provide an accessibility label on
 the view yourself. Use an explicit paragraph label for a spoken mathematical
-description, and verify VoiceOver in your app.
-Copying or selecting the image doesn't guarantee TeX output. The default size
-scales with body Dynamic Type, not with arbitrary paragraph fonts; `fontSize:`
-specifies a fixed point size.
+description, and verify VoiceOver in your app. Copying or selecting the image
+doesn't guarantee TeX output.
 
-Use the following modifiers on a math view or an ancestor to select a color and
-share a custom renderer. Without them, math uses the primary color and
-`KaTeXRenderer.shared`. The renderer is main-actor isolated; retain a custom
-instance for as long as its views should share a host and cache.
+Modifiers on a math view or an ancestor select the color, the KaTeX options
+and a custom renderer. Without them, math uses the primary color,
+`KaTeXOptions.default` and `KaTeXRenderer.shared`. The renderer is main-actor
+isolated; retain a custom instance for as long as its views should share a
+host and cache.
 
 ```swift
 import KaTeX
@@ -134,16 +115,69 @@ struct FormulaGroup: View {
     var body: some View {
         VStack {
             MathView(#"a^2+b^2=c^2"#)
-            MathView(#"\sqrt{x}"#)
+            MathView(#"\RR^n"#)
         }
         .mathRenderer(renderer)
         .mathColor(.blue)
+        .mathOptions(KaTeXOptions(macros: [#"\RR"#: #"\mathbb{R}"#]))
     }
 }
 ```
 
-The color is resolved in the view's environment and baked into the PDF.
+The color is resolved in the view's environment and baked into the artwork.
 Arbitrary SwiftUI foreground styles, such as gradients, aren't inherited.
+
+### Render artwork for export
+
+```swift
+let art = try await KaTeXRenderer.shared.render(#"\binom{n}{k}"#, displayMode: false,
+                                                 fontSize: 17, color: "#1d1d1f")
+art.pdf             // one-page vector PDF, drawn at 64 pt: scale it to art.size
+art.size            // points at fontSize, including a small transparent margin
+art.baseline        // points from the top, for inline alignment
+art.baselineEm      // the same metrics in ems: widthEm, heightEm, depthEm
+art.scaled(toFontSize: 24)  // same PDF, new measurements, no render
+try art.png(scale: 3)       // transparent PNG, 3 pixels per point
+
+// Many formulas, one WebKit layout round trip per group, one PDF each.
+let results = try await KaTeXRenderer.shared.render(batch: [.init("a^2"), .init(#"\sqrt{b}"#)])
+```
+
+Each formula is drawn once per color and options at a 64 pt reference size and
+scaled to every size requested. Colors are `#rgb`, `#rgba`, `#rrggbb`,
+`#rrggbbaa`, `rgb()`/`rgba()`, `black`, `white` or `transparent`; other CSS
+color names are rejected so that equal colors always share one cache key.
+
+### MathML and HTML on any thread
+
+```swift
+let options = KaTeXOptions(macros: [#"\RR"#: #"\mathbb{R}"#])
+let mathML = try KaTeXEngine.shared.mathML(#"x \in \RR"#, options: options)    // one <math> element
+let html = try KaTeXEngine.shared.renderHTML(#"x \in \RR"#, options: options)  // KaTeX HTML
+let css = try KaTeXEngine.stylesheet(embeddingFonts: true)                      // fonts as data: URIs
+```
+
+`KaTeXOptions` (`strict`, `maxExpand`, `maxSize`, `trust`, `macros`) is shared
+by artwork, MathML and HTML, which all run the same bundled KaTeX through the
+same option mapping. On the main actor, `KaTeXRenderer.shared.mathML(_:)`
+returns the same MathML with caching.
+
+### Keep artwork across launches
+
+`ArtworkKey` is a content hash of everything a formula's artwork depends on:
+the TeX's SHA-256, display mode, options digest, KaTeX version, RGBA color,
+reference size and layout revision. `Artwork` is `Codable`. Give the renderer
+your own `ArtworkStore` to share artwork in memory and on disk across the app:
+
+```swift
+KaTeXRenderer.shared.store = myDiskStore  // uses ArtworkKey.digest as a file name
+```
+
+### Handle errors
+
+A rejected formula throws `KaTeXError.parse(message, position:)`, with KaTeX's
+message and the zero-based UTF-16 offset of the offending token. `MathView`
+shows the source and the reason instead of a blank.
 
 ## How it works
 
@@ -161,7 +195,7 @@ Arbitrary SwiftUI foreground styles, such as gradients, aren't inherited.
 ## Safety
 
 - **The TeX is data.** It is passed as an argument to the page, never interpolated into script.
-- **Nothing is loaded from the network.** Every `http`/`https` load is blocked, and the CSP allows only the package's own script, styles and fonts.
+- **Nothing is loaded from the network.** In WebKit, every `http`/`https` load is blocked, and the CSP allows only the package's own script, styles and fonts. The JavaScriptCore context has no network or file access.
 - **KaTeX runs with `trust: false` by default:** `\href`, `\url` and `\includegraphics` render as text, never as links or loads. `KaTeXOptions.trust` enables them; artwork still never loads from the network, but HTML from `KaTeXEngine` then contains the source's links and image URLs.
 - Sources are limited to 20,000 Swift characters; KaTeX uses `maxExpand: 1000` and `maxSize: 50` unless `KaTeXOptions` says otherwise. JavaScriptCore calls have no deadline; `maxExpand` and the source limit bound them. Waiting in the render queue is limited to 60 seconds. Content-rule compilation, page loading, JavaScript rendering, and PDF creation each have their own 30-second deadline. These are asynchronous operation deadlines, not a process sandbox or a complete resource limit for untrusted input.
 
@@ -188,6 +222,21 @@ CI runner is slower and noisier than a local Mac, so treat these as an upper bou
 | `KaTeXEngine` MathML, 40 formulas | 16.0 ms (0.4 ms each) |
 | `KaTeXEngine` HTML, 40 formulas | 36.5 ms (0.9 ms each) |
 
+## Documentation
+
+The DocC catalog covers the API, guides and a TeX notation reference:
+
+- [Getting started](Sources/KaTeX/KaTeX.docc/GettingStarted.md)
+- [Displaying mathematics](Sources/KaTeX/KaTeX.docc/DisplayingMath.md)
+- [Rendering and exporting artwork](Sources/KaTeX/KaTeX.docc/RenderingAndExport.md)
+- [Sharing rendered math across outputs](Sources/KaTeX/KaTeX.docc/SharingRenderedMath.md)
+- [Errors, cancellation, and caching](Sources/KaTeX/KaTeX.docc/ErrorsAndCaching.md)
+- [Security and resource limits](Sources/KaTeX/KaTeX.docc/SecurityAndLimits.md)
+- [Mathematical notation](Sources/KaTeX/KaTeX.docc/MathNotation.md)
+
+In Xcode, choose **Product > Build Documentation** to browse it.
+Changes are listed in the [CHANGELOG](CHANGELOG.md).
+
 ## Related project
 
 [Swift-MD](https://github.com/ThorFuchs/Swift-MD) writes Markdown as HTML, EPUB, Typst, DOCX, ODT and LaTeX. It doesn't render math itself: a host renders each formula with this package and passes the result to Swift-MD's writers, as MathML for HTML and EPUB, PNG for DOCX and ODT, and PDF for Typst and LaTeX.
@@ -196,11 +245,10 @@ CI runner is slower and noisier than a local Mac, so treat these as an upper bou
 
 - macOS 14, iOS 17 or visionOS 1, and Swift 6.4 tools.
 - Tested on macOS and the iOS Simulator. The visionOS Simulator build is supported; runtime tests are pending.
-- The package uses SwiftUI and WebKit and does not support Linux.
+- The package uses SwiftUI, WebKit and JavaScriptCore and does not support Linux.
 - tvOS is not supported: its SDK does not provide the WebKit module used by the renderer.
 - Run `swift test` on macOS. The rendering tests require a working WebKit content process.
-- In Xcode, choose **Product > Build Documentation** to browse the DocC guides.
-  Run `Scripts/build-docc.sh` to validate the API reference and guide examples.
+- Run `Scripts/build-docc.sh` to validate the API reference and guide examples.
 
 ## Updating KaTeX
 
@@ -211,6 +259,7 @@ Scripts/update-upstream.sh 0.19.1
 - The script checks the npm registry integrity before it replaces anything, and rewrites `Upstream.json`.
 - `swift test` then verifies every bundled file against `Upstream.json`.
 - Check that a new version has been public for two weeks before adopting it; the script reports the publication date but does not enforce this policy.
+- Then update `KaTeXRenderer.katexVersion`, the version in `NOTICE` and this README, and check that the font licence and Reserved Font Names are unchanged; the script prints these steps.
 - Set `SWIFT_KATEX_SAMPLES=<dir>` while running `swift test` to write sample PDFs for a visual check in light and dark.
 
 ## License
