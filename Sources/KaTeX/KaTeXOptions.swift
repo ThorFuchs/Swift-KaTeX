@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import CryptoKit
 import Foundation
 
 /// The KaTeX settings used for every output: artwork, HTML and MathML.
@@ -88,9 +87,4 @@ public struct KaTeXOptions: Hashable, Sendable, Codable {
     var javaScriptValue: [String: Any] {
         ["strict": strict.rawValue, "maxExpand": maxExpand, "maxSize": maxSize, "trust": trust, "macros": macros]
     }
-}
-
-/// Lowercase hexadecimal SHA-256.
-func sha256Hex(_ data: Data) -> String {
-    SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
 }
