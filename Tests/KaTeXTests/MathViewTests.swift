@@ -1,3 +1,4 @@
+#if canImport(WebKit)
 #if os(macOS) || os(iOS)
 #if os(macOS)
 import AppKit
@@ -419,4 +420,5 @@ private struct BaselineProbe: Layout {
         subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: width, height: nil))
     }
 }
+#endif
 #endif

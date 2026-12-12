@@ -89,7 +89,9 @@ keep each file limited to its own formula.
 ## HTML and MathML off the main actor
 
 ``KaTeXEngine`` runs the bundled KaTeX in JavaScriptCore, without WebKit, and
-can be called from any thread. ``KaTeXEngine/renderHTML(_:displayMode:options:)``
+can be called from any thread. It's also available on Linux, where it uses the
+system's JavaScriptCore library (`libjavascriptcoregtk-4.1`) with the same
+bundled scripts, so a server produces the same HTML and MathML as the app. ``KaTeXEngine/renderHTML(_:displayMode:options:)``
 returns KaTeX's HTML; ``KaTeXEngine/stylesheet(embeddingFonts:)`` returns the
 matching CSS, with the fonts either beside it in ``KaTeXEngine/fontsDirectoryURL``
 or inlined as data URIs. ``KaTeXEngine/mathML(_:displayMode:options:)``

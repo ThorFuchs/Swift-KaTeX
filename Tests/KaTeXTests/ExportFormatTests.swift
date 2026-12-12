@@ -1,3 +1,4 @@
+#if canImport(WebKit)
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -110,3 +111,4 @@ import Testing
         #expect(fresh.engineVersion == KaTeXRenderer.engineVersion)
     }
 }
+#endif

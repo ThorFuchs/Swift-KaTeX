@@ -1,7 +1,16 @@
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import Foundation
 @testable import KaTeX
 import Testing
+
+/// The key the renderer builds, made without the Apple-only renderer.
+func portableKey(_ tex: String, displayMode: Bool = true, color: String = "#000000",
+                 options: KaTeXOptions = .default) throws -> ArtworkKey {
+    let rgba = try #require(ArtworkKey.RGBA(css: color))
+    return ArtworkKey(tex: tex, displayMode: displayMode, options: options, color: rgba)
+}
 
 /// Options, keys and string output that need no WebKit.
 @Suite struct OptionsAndKeys {
@@ -33,22 +42,27 @@ import Testing
         for css in ["", "#12", "#12345", "#gggggg", "rgb(1,2)", "hsl(0, 0%, 0%)", "rebeccapurple", "rgb(1,2,3"] {
             #expect(ArtworkKey.RGBA(css: css) == nil, "\(css)")
         }
-        let a = try KaTeXRenderer.artworkKey("x", color: "#000")
-        let b = try KaTeXRenderer.artworkKey("x", color: "rgb(0,0,0)")
+        let a = try portableKey("x", color: "#000")
+        let b = try portableKey("x", color: "rgb(0,0,0)")
         #expect(a == b && a.digest == b.digest)
+        #if canImport(WebKit)
+        #expect(try KaTeXRenderer.artworkKey("x", color: "#000") == a)
         #expect(throws: KaTeXError.self) { try KaTeXRenderer.artworkKey("x", color: "rebeccapurple") }
+        #endif
     }
 
     @Test func keyCoversEveryInput() throws {
-        let base = try KaTeXRenderer.artworkKey("x^2")
+        let base = try portableKey("x^2")
         #expect(base.texSHA256.count == 64 && base.digest.count == 64)
-        #expect(base.katexVersion == KaTeXRenderer.katexVersion)
-        #expect(base.referenceSize == Double(KaTeXRenderer.referenceFontSize))
+        #expect(base.katexVersion == KaTeXEngine.katexVersion)
+        #expect(base.referenceSize == KaTeXConstants.referenceFontSize)
+        // Pinned: persistent caches depend on these staying the same on every platform.
+        #expect(base.texSHA256 == "5b029881cc5d477a4a820b1c0e64e624919e22ac8d02cfec5da7281c503d08f6")
         let variants = [
-            try KaTeXRenderer.artworkKey("x^3"),
-            try KaTeXRenderer.artworkKey("x^2", displayMode: false),
-            try KaTeXRenderer.artworkKey("x^2", color: "#ff0000"),
-            try KaTeXRenderer.artworkKey("x^2", options: KaTeXOptions(maxExpand: 10)),
+            try portableKey("x^3"),
+            try portableKey("x^2", displayMode: false),
+            try portableKey("x^2", color: "#ff0000"),
+            try portableKey("x^2", options: KaTeXOptions(maxExpand: 10)),
         ]
         for key in variants {
             #expect(key != base && key.digest != base.digest)
@@ -57,6 +71,7 @@ import Testing
         #expect(decoded == base)
     }
 
+    #if canImport(WebKit)
     @Test func artworkIsCodableAndScales() throws {
         let page = try #require(onePagePDF(width: 128, height: 64))
         let art = Artwork(pdf: page, size: CGSize(width: 128, height: 64), baseline: 48)
@@ -97,6 +112,7 @@ import Testing
         context.closePDF()
         return data as Data
     }
+    #endif
 }
 
 /// HTML and MathML from JavaScriptCore, called off the main thread.
@@ -168,7 +184,7 @@ import Testing
             #expect(multiline[String.Index(utf16Offset: offset, in: multiline)...] == "\\bad")
         }
         #expect(throws: KaTeXError.tooLong) {
-            try engine.renderHTML(String(repeating: "x", count: KaTeXRenderer.maximumSourceLength + 1))
+            try engine.renderHTML(String(repeating: "x", count: KaTeXEngine.maximumSourceLength + 1))
         }
     }
 
@@ -215,9 +231,11 @@ import Testing
     }
 
     @Test func invalidArgumentsAreInvalidOptions() throws {
+        #if canImport(WebKit)
         #expect(throws: KaTeXError.invalidOptions("unsupported color \"nope\"; use #rrggbb, #rrggbbaa or rgb()")) {
             try KaTeXRenderer.artworkKey("x", color: "nope")
         }
+        #endif
         #expect(throws: KaTeXError.self) { try KaTeXEngine.shared.mathML("x", options: KaTeXOptions(maxExpand: -1)) }
         do {
             _ = try KaTeXEngine.shared.mathML("x", options: KaTeXOptions(maxSize: .nan))
@@ -226,12 +244,17 @@ import Testing
     }
 
     @Test func engineVersionNamesKaTeXAndTheRevision() throws {
-        #expect(KaTeXRenderer.engineVersion == "katex-\(KaTeXRenderer.katexVersion)+swift-katex.\(ArtworkKey.currentRevision)")
-        let key = try KaTeXRenderer.artworkKey("x")
-        #expect(key.engineVersion == KaTeXRenderer.engineVersion)
+        let key = try portableKey("x")
+        #expect(key.engineVersion == "katex-\(KaTeXEngine.katexVersion)+swift-katex.\(ArtworkKey.currentRevision)")
+        #if canImport(WebKit)
+        #expect(KaTeXRenderer.engineVersion == key.engineVersion)
+        #expect(KaTeXRenderer.katexVersion == KaTeXEngine.katexVersion)
+        #expect(KaTeXRenderer.maximumSourceLength == KaTeXEngine.maximumSourceLength)
+        #endif
     }
 }
 
+#if canImport(WebKit)
 @MainActor @Suite(.serialized) struct SharedArtwork {
     actor RecordingStore: ArtworkStore {
         var entries: [ArtworkKey: Artwork] = [:]
@@ -367,3 +390,4 @@ import Testing
         """)
     }
 }
+#endif

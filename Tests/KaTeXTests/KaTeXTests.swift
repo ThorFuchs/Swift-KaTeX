@@ -1,3 +1,4 @@
+#if canImport(WebKit)
 import CoreGraphics
 import Foundation
 import PDFKit
@@ -269,3 +270,4 @@ import WebKit
         }
     }
 }
+#endif

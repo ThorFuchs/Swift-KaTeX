@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 (unreleased)
+
+### Added
+
+- Linux support for the platform-independent part of the package:
+  `KaTeXEngine` (HTML, MathML, stylesheet and fonts), `KaTeXOptions`,
+  `ArtworkKey` and `KaTeXError`. On Linux the engine uses the system's
+  JavaScriptCore (`libjavascriptcoregtk-4.1-dev`) with the same bundled
+  scripts. Artwork, `KaTeXRenderer` and the SwiftUI views remain Apple-only.
+- `KaTeXEngine.katexVersion` and `KaTeXEngine.maximumSourceLength`, available
+  on every platform; the renderer's constants have the same values.
+- A Linux CI job that builds and tests the package with Swift 6.4.
+
+### Changed
+
+- `KaTeXEngine` uses JavaScriptCore's C API, which Apple platforms and Linux
+  share, instead of `JSContext`. Output is unchanged.
+- Keys and option digests use the package's own SHA-256 instead of CryptoKit.
+  The digests are identical; a test compares both on Apple platforms.
+- `ArtworkStore` and `MemoryArtworkStore` moved to their own source file.
+
 ## 0.5.0 (2026-12-11)
 
 Aligns Swift-KaTeX with Swift-Mermaid under a shared

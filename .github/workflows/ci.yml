@@ -30,6 +30,28 @@ jobs:
       - name: Check JSON manifests
         run: python3 -c 'import json, sys; [json.load(open(p, encoding="utf-8")) for p in sys.argv[1:]]' Upstream.json
 
+  linux:
+    name: Linux (HTML and MathML)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container: swift:6.4.3-noble
+    steps:
+      - name: Install JavaScriptCore
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends libjavascriptcoregtk-4.1-dev pkg-config
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show toolchain
+        run: swift --version
+      - name: Build
+        run: swift build
+      - name: Test
+        run: swift test
+      - name: Test release
+        run: swift test -c release -Xswiftc -enable-testing
+
   macos:
     runs-on: xcode-27
     timeout-minutes: 20

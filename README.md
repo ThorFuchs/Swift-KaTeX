@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ThorFuchs/Swift-KaTeX/actions/workflows/ci.yml/badge.svg)](https://github.com/ThorFuchs/Swift-KaTeX/actions/workflows/ci.yml)
 [![Swift 6.4](https://img.shields.io/badge/Swift-6.4-orange.svg)](https://www.swift.org)
-[![Platforms](https://img.shields.io/badge/platforms-macOS%2014%20%7C%20iOS%2017%20%7C%20visionOS%201-lightgrey.svg)](#requirements)
+[![Platforms](https://img.shields.io/badge/platforms-macOS%2014%20%7C%20iOS%2017%20%7C%20visionOS%201%20%7C%20Linux-lightgrey.svg)](#requirements)
 [![Swift Package Manager](https://img.shields.io/badge/SwiftPM-compatible-brightgreen.svg)](#installation)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -11,7 +11,8 @@ TeX mathematics for SwiftUI and document export, typeset by the bundled
 
 - **Vector PDF and PNG artwork** with measured, size-independent geometry and
   baseline, drawn by an offscreen WebKit view.
-- **MathML and HTML** from JavaScriptCore, callable from any thread.
+- **MathML and HTML** from JavaScriptCore, callable from any thread, on Apple
+  platforms and on Linux.
 - **SwiftUI views** for display and inline formulas, with Dynamic Type, dark
   mode and VoiceOver.
 - **One set of KaTeX options** for every output, and **content-keyed,
@@ -162,6 +163,19 @@ by artwork, MathML and HTML, which all run the same bundled KaTeX through the
 same option mapping. On the main actor, `KaTeXRenderer.shared.mathML(_:)`
 returns the same MathML with caching.
 
+### On Linux
+
+On Linux, the package builds `KaTeXEngine`, `KaTeXOptions`, `ArtworkKey` and
+`KaTeXError`, so a server or a command-line tool produces the same HTML and
+MathML as the app. It uses the system's JavaScriptCore:
+
+```sh
+sudo apt-get install libjavascriptcoregtk-4.1-dev   # Debian, Ubuntu
+```
+
+Artwork (PDF and PNG), `KaTeXRenderer` and the SwiftUI views need WebKit,
+CoreGraphics and SwiftUI and are available on Apple platforms only.
+
 ### Keep artwork across launches
 
 `ArtworkKey` is a content hash of everything a formula's artwork depends on:
@@ -266,10 +280,10 @@ WebKit host, API shape, output formats and project setup.
 ## Requirements
 
 - macOS 14, iOS 17 or visionOS 1, and Swift 6.4 tools.
-- Tested on macOS and the iOS Simulator. The visionOS Simulator build is supported; runtime tests are pending.
-- The package uses SwiftUI, WebKit and JavaScriptCore and does not support Linux.
+- Linux (tested on Ubuntu 24.04 with Swift 6.4) for HTML and MathML only, with `libjavascriptcoregtk-4.1-dev` installed; see [On Linux](#on-linux).
+- Tested on macOS, the iOS Simulator and Linux. The visionOS Simulator build is supported; runtime tests are pending.
 - tvOS is not supported: its SDK does not provide the WebKit module used by the renderer.
-- Run `swift test` on macOS. The rendering tests require a working WebKit content process.
+- Run `swift test` on macOS for the full suite; the rendering tests require a working WebKit content process. On Linux, `swift test` runs the engine, options, key and checksum tests.
 - Run `Scripts/build-docc.sh` to validate the API reference and guide examples.
 
 ## Updating KaTeX

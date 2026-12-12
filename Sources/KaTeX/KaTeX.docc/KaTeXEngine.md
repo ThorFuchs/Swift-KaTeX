@@ -18,3 +18,8 @@
 - ``stylesheetURL``
 - ``fontsDirectoryURL``
 - ``fonts``
+
+### Inspecting the bundled engine
+
+- ``katexVersion``
+- ``maximumSourceLength``

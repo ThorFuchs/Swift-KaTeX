@@ -29,7 +29,7 @@ print(json.dumps({"package": sys.argv[1], "version": sys.argv[2], "npmIntegrity"
 PY
 )
 echo "Updated to $VERSION. Now:"
-echo "  - set KaTeXRenderer.katexVersion and the version in NOTICE and README"
+echo "  - set KaTeXConstants.katexVersion (Sources/KaTeX/KaTeXEngine.swift) and the version in NOTICE and README"
 echo "  - check the font name tables still state OFL-1.1 with the same Reserved Font Names"
 echo "    (Licenses/KaTeX-Fonts-OFL-1.1.txt); a new face must be added to NOTICE"
 echo "  - add a CHANGELOG entry, run swift test and review the visual samples"

@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 @testable import KaTeX
 import Testing
@@ -9,7 +8,7 @@ import Testing
 
     @Test func bundledFilesMatchTheManifest() throws {
         let manifest = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: Self.root.appending(path: "Upstream.json"))) as? [String: Any])
-        #expect(manifest["version"] as? String == KaTeXRenderer.katexVersion)
+        #expect(manifest["version"] as? String == KaTeXEngine.katexVersion)
         let files = try #require(manifest["files"] as? [String: String])
         let dir = Self.root.appending(path: "Sources/KaTeX/Resources/katex")
         var onDisk: Set<String> = []
@@ -19,7 +18,7 @@ import Testing
         }
         #expect(onDisk == Set(files.keys))
         for (path, sha) in files {
-            let digest = SHA256.hash(data: try Data(contentsOf: dir.appending(path: path))).map { String(format: "%02x", $0) }.joined()
+            let digest = sha256Hex(try Data(contentsOf: dir.appending(path: path)))
             #expect(digest == sha, "\(path)")
         }
     }
@@ -31,7 +30,7 @@ import Testing
         let match = try #require(pattern.firstMatch(in: contract, range: NSRange(contract.startIndex..., in: contract)))
         let recorded = String(contract[Range(match.range(at: 1), in: contract)!])
         let host = try Data(contentsOf: Self.root.appending(path: "Sources/KaTeX/WebRenderHost.swift"))
-        let digest = SHA256.hash(data: host).map { String(format: "%02x", $0) }.joined()
+        let digest = sha256Hex(host)
         #expect(digest == recorded, "WebRenderHost.swift differs from the shared host; change it in every engine package and update the contract")
     }
 
@@ -39,7 +38,7 @@ import Testing
         let notice = try String(contentsOf: Self.root.appending(path: "NOTICE"), encoding: .utf8)
         let ofl = try String(contentsOf: Self.root.appending(path: "Licenses/KaTeX-Fonts-OFL-1.1.txt"), encoding: .utf8)
         let mit = try String(contentsOf: Self.root.appending(path: "Licenses/KaTeX-LICENSE"), encoding: .utf8)
-        #expect(mit.contains("MIT License") && notice.contains("KaTeX \(KaTeXRenderer.katexVersion)"))
+        #expect(mit.contains("MIT License") && notice.contains("KaTeX \(KaTeXEngine.katexVersion)"))
         #expect(ofl.contains("SIL OPEN FONT LICENSE") && ofl.contains("Version 1.1"))
         let families = Set(KaTeXEngine.fonts.map(\.family))
         #expect(families.count == 12)

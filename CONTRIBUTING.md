@@ -19,7 +19,16 @@ commands are upstream features, not bugs in this package.
 ## Development setup
 
 You need macOS with Xcode 27.2 or later (Swift 6.4). The rendering tests need
-a working WebKit content process, so they don't run on Linux.
+a working WebKit content process, so they run only on Apple platforms.
+
+On Linux (Swift 6.4 and `libjavascriptcoregtk-4.1-dev`), `swift build` and
+`swift test` cover the platform-independent part: `KaTeXEngine`,
+`KaTeXOptions`, `ArtworkKey`, `KaTeXError` and the SHA-256 used for keys.
+`Package.swift` leaves the Apple-only source files out on Linux; add a new
+file that needs WebKit, CoreGraphics or SwiftUI to its `appleOnlySources`
+list, and keep Apple-only tests inside `#if canImport(WebKit)`.
+`WebRenderHost.swift` stays byte-identical to the shared host, so don't add
+platform conditions to it.
 
 ```sh
 swift build
@@ -31,8 +40,9 @@ Scripts/build-docc.sh
 `Scripts/build-docc.sh` checks that every public symbol is documented,
 type-checks the guide examples and builds the DocC archive with warnings as
 errors. CI runs the same steps on macOS, release tests and the benchmark, the
-tests on the iOS Simulator and a visionOS build, and a Linux job that checks
-the scripts with `shellcheck` and the page script and manifests.
+tests on the iOS Simulator and a visionOS build, a Linux job that builds and
+tests the package with Swift 6.4, and a Linux job that checks the scripts with
+`shellcheck` and the page script and manifests.
 
 ## Making a change
 
