@@ -11,7 +11,7 @@ public enum KaTeXError: Error, Sendable, Equatable {
     /// The diagnostic contains KaTeX's message and, when KaTeX reports one,
     /// the position of the offending token in the source.
     case parse(KaTeXDiagnostic)
-    /// The source exceeds `KaTeXRenderer.maximumSourceLength`.
+    /// The source exceeds ``KaTeXEngine/maximumSourceLength``.
     case tooLong
     /// An argument is invalid: a color the renderer doesn't accept, a font
     /// size or PNG scale that isn't finite and positive, an image that would

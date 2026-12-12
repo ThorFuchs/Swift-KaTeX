@@ -17,7 +17,7 @@ import Foundation
     /// The renderer used by math views without an injected renderer.
     public static let shared = KaTeXRenderer()
     /// Exact upstream version bundled in this package.
-    public nonisolated static let katexVersion = "0.19.1"
+    public nonisolated static let katexVersion = KaTeXConstants.katexVersion
     /// An opaque identifier of the rendering engine, stored in ``Artwork/engineVersion``.
     ///
     /// It changes whenever the bundled KaTeX or this package's rendering
@@ -25,9 +25,9 @@ import Foundation
     /// engine version differs from this value.
     public nonisolated static let engineVersion = "katex-\(katexVersion)+swift-katex.\(ArtworkKey.currentRevision)"
     /// The maximum accepted source length, measured in Swift characters.
-    public nonisolated static let maximumSourceLength = 20_000
+    public nonisolated static let maximumSourceLength = KaTeXConstants.maximumSourceLength
     /// The point size at which formulas are drawn before scaling.
-    public nonisolated static let referenceFontSize: CGFloat = 64
+    public nonisolated static let referenceFontSize = CGFloat(KaTeXConstants.referenceFontSize)
     /// The most formulas laid out in one WebKit round trip.
     nonisolated static let batchLimit = 32
 
