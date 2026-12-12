@@ -45,7 +45,7 @@ and add the `KaTeX` product to your target. For a SwiftPM package:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ThorFuchs/Swift-KaTeX.git", from: "0.5.0"),
+    .package(url: "https://github.com/ThorFuchs/Swift-KaTeX.git", from: "0.6.0"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [.product(name: "KaTeX", package: "Swift-KaTeX")]),
@@ -295,7 +295,7 @@ Scripts/update-upstream.sh 0.19.1
 - The script checks the npm registry integrity before it replaces anything, and rewrites `Upstream.json`.
 - `swift test` then verifies every bundled file against `Upstream.json`.
 - Check that a new version has been public for two weeks before adopting it; the script reports the publication date but does not enforce this policy.
-- Then update `KaTeXRenderer.katexVersion`, the version in `NOTICE` and this README, and check that the font licence and Reserved Font Names are unchanged; the script prints these steps.
+- Then update `KaTeXConstants.katexVersion` in `Sources/KaTeX/KaTeXEngine.swift`, the version in `NOTICE` and this README, and check that the font licence and Reserved Font Names are unchanged; the script prints these steps.
 - Set `SWIFT_KATEX_SAMPLES=<dir>` while running `swift test` to write sample PDFs for a visual check in light and dark.
 
 ## Contributing and security

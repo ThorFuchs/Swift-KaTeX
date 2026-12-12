@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: If you use Swift-KaTeX in your work, please cite it as below.
 title: Swift-KaTeX
-abstract: TeX mathematics for SwiftUI, rendered by bundled KaTeX into vector PDF and PNG artwork, MathML and HTML.
+abstract: TeX mathematics for SwiftUI, rendered by bundled KaTeX into vector PDF and PNG artwork, MathML and HTML; MathML and HTML also on Linux.
 type: software
 authors:
   - given-names: Thor
@@ -9,8 +9,8 @@ authors:
 repository-code: https://github.com/ThorFuchs/Swift-KaTeX
 url: https://swiftpackageindex.com/ThorFuchs/Swift-KaTeX
 license: Apache-2.0
-version: 0.5.0
-date-released: 2026-12-11
+version: 0.6.0
+date-released: 2026-12-12
 keywords:
   - swift
   - swiftui
