@@ -26,7 +26,7 @@ let pageResources: [Resource] = [.copy("Resources/render.html")]
 
 let package = Package(
     name: "Swift-KaTeX",
-    platforms: [.macOS(.v14), .iOS(.v17), .visionOS(.v1)],
+    platforms: [.macOS(.v15), .iOS(.v18), .visionOS(.v2)],
     products: [
         .library(name: "KaTeX", targets: ["KaTeX"]),
     ],

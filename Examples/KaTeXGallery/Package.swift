@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "KaTeXGallery",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v15)],
     dependencies: [.package(path: "../..")],
     targets: [
         .target(name: "GalleryContent", dependencies: [.product(name: "KaTeX", package: "Swift-KaTeX")], resources: [.copy("Formulas")]),

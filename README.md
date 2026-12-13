@@ -279,7 +279,7 @@ WebKit host, API shape, output formats and project setup.
 
 ## Requirements
 
-- macOS 14, iOS 17 or visionOS 1, and Swift 6.4 tools.
+- macOS 15, iOS 18 or visionOS 2, and Swift 6.4 tools.
 - Linux (tested on Ubuntu 24.04 with Swift 6.4) for HTML and MathML only, with `libjavascriptcoregtk-4.1-dev` installed; see [On Linux](#on-linux).
 - Tested on macOS, the iOS Simulator and Linux. The visionOS Simulator build is supported; runtime tests are pending.
 - tvOS is not supported: its SDK does not provide the WebKit module used by the renderer.

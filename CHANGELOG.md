@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- The package now requires macOS 15, iOS 18 and visionOS 2 or later, the
+  platform floor shared by every package in the engine portfolio.
+
 ## 0.6.0 (2026-12-12)
 
 ### Added
