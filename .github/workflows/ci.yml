@@ -28,7 +28,7 @@ jobs:
       - name: Check the page script
         run: node --check Sources/KaTeX/Resources/render.js
       - name: Check JSON manifests
-        run: python3 -c 'import json, sys; [json.load(open(p, encoding="utf-8")) for p in sys.argv[1:]]' Upstream.json
+        run: python3 -c 'import json, sys; [json.load(open(p, encoding="utf-8")) for p in sys.argv[1:]]' Upstream.json Examples/Catalog/catalog.json
 
   linux:
     name: Linux (HTML and MathML)
