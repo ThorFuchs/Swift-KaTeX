@@ -24,6 +24,10 @@ Explore eight editable examples in the [macOS SwiftUI gallery](Examples/KaTeXGal
 The images below are captured from its real `MathView` and `InlineMath` cards.
 For notation and examples, see the [DocC mathematics guide](Sources/KaTeX/KaTeX.docc/MathNotation.md).
 
+For a larger set of copy-ready formulas, browse the [example catalogue](Examples/Catalog/README.md):
+57 examples across 19 kinds of notation, from fractions and matrices to
+commutative diagrams, each in a simple, advanced and showcase version.
+
 | Fractions and roots | Integrals |
 | --- | --- |
 | ![A quadratic formula with a fraction and square root](Sources/KaTeX/KaTeX.docc/Resources/fractions.png) | ![A definite integral](Sources/KaTeX/KaTeX.docc/Resources/calculus.png) |

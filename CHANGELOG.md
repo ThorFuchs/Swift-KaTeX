@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- An example catalogue in `Examples/Catalog`: 57 original formulas across 19
+  kinds of notation, each with a simple, advanced and showcase version, listed
+  in `catalog.json` for the Swift-Diagram-Gallery app. `CatalogTests` checks the
+  manifest and renders every formula (HTML on every platform, PDF on macOS).
+
 ## 0.7.0 (2026-12-13)
 
 ### Breaking changes
