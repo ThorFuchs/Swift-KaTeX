@@ -1,0 +1,20 @@
+\begin{array}{l}
+\hline
+\textbf{Algorithm 1} \ \ \mathrm{GCD}(a, b) \\
+\hline
+1: \quad {\color{#0D9488}\textbf{while}} \ b \ne 0 \ {\color{#0D9488}\textbf{do}} \\
+2: \quad \qquad (a, b) \leftarrow (b, \ a \bmod b)
+  \quad {\color{#8B5CF6}\triangleright \ \text{shrink the pair}} \\
+3: \quad {\color{#0D9488}\textbf{end while}} \\
+4: \quad {\color{#0D9488}\textbf{return}} \ a \\
+\hline
+\end{array}
+\qquad
+\begin{array}{c|c|c}
+a & b & a \bmod b \\
+\hline
+252 & 105 & 42 \\
+105 & 42 & 21 \\
+42 & 21 & 0 \\
+{\color{#F97362}\boxed{21}} & 0 & \text{--}
+\end{array}

@@ -1,0 +1,9 @@
+\begin{aligned}
+I &= \int_{-\infty}^{\infty} e^{-x^{2}} \, dx \\[6pt]
+I^{2} &= \int_{-\infty}^{\infty} \! \int_{-\infty}^{\infty} e^{-(x^{2} + y^{2})} \, dx \, dy
+  && \color{#8B5CF6}\text{square it} \\[6pt]
+&= \int_{0}^{2\pi} \! \int_{0}^{\infty} e^{-{\color{#0D9488}r^{2}}} \, {\color{#F97362}r \, dr \, d\theta}
+  && \color{#8B5CF6}\text{polar coordinates} \\[6pt]
+&= 2\pi \left[ -\tfrac{1}{2} e^{-r^{2}} \right]_{0}^{\infty} = \pi \\[6pt]
+I &= \boxed{\sqrt{\pi}}
+\end{aligned}

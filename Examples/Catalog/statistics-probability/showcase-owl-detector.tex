@@ -1,0 +1,8 @@
+\begin{aligned}
+P({\color{#0D9488}\text{owl}} \mid {\color{#F97362}\text{alert}})
+  &= \frac{P({\color{#F97362}\text{alert}} \mid {\color{#0D9488}\text{owl}}) \; P({\color{#0D9488}\text{owl}})}
+          {P({\color{#F97362}\text{alert}})} \\[10pt]
+  &= \frac{\underbrace{0.90}_{\color{#8B5CF6}\text{hit rate}} \times \underbrace{0.02}_{\color{#8B5CF6}\text{prior}}}
+          {0.90 \times 0.02 + \underbrace{0.05}_{\color{#8B5CF6}\text{false alarms}} \times 0.98} \\[10pt]
+  &= \frac{0.018}{0.067} \approx \boxed{27\%}
+\end{aligned}

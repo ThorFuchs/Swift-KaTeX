@@ -1,0 +1,892 @@
+{
+  "schemaVersion": 1,
+  "engine": "katex",
+  "tiers": [
+    "simple",
+    "advanced",
+    "showcase"
+  ],
+  "types": [
+    {
+      "id": "fractions-roots",
+      "title": "Fractions and roots",
+      "symbol": "divide",
+      "summary": "Fractions, continued fractions and square or nth roots.",
+      "examples": [
+        {
+          "file": "fractions-roots/simple-mixed-arithmetic.tex",
+          "tier": "simple",
+          "title": "Mixed arithmetic",
+          "summary": "A fraction, a square root and a cube root adding up to one result.",
+          "features": [
+            "\\frac",
+            "\\sqrt",
+            "nth root"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "fractions-roots/advanced-golden-ratio.tex",
+          "tier": "advanced",
+          "title": "Golden ratio and nested radicals",
+          "summary": "A continued fraction for the golden ratio beside a nested radical identity.",
+          "features": [
+            "\\cfrac",
+            "nested \\sqrt",
+            "\\cdots",
+            "gathered"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "fractions-roots/showcase-rationalising-a-denominator.tex",
+          "tier": "showcase",
+          "title": "Rationalising a denominator",
+          "summary": "A four-step derivation with the conjugate, the difference of squares and the result highlighted.",
+          "features": [
+            "multi-line derivation",
+            "\\color",
+            "\\boxed",
+            "annotations"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "sums-products-limits",
+      "title": "Sums, products and limits",
+      "symbol": "sum",
+      "summary": "Big operators with limits above and below, and limits of sequences.",
+      "examples": [
+        {
+          "file": "sums-products-limits/simple-first-n-integers.tex",
+          "tier": "simple",
+          "title": "First n integers",
+          "summary": "The sum of the first n whole numbers in closed form.",
+          "features": [
+            "\\sum",
+            "limits"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "sums-products-limits/advanced-operators-and-limits.tex",
+          "tier": "advanced",
+          "title": "Operators and limits",
+          "summary": "A limit, an infinite product equal to a series and a double sum with stacked conditions.",
+          "features": [
+            "\\lim",
+            "\\prod",
+            "\\substack",
+            "\\left \\right"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "sums-products-limits/showcase-geometric-series.tex",
+          "tier": "showcase",
+          "title": "Geometric series",
+          "summary": "The shift-and-subtract derivation of a geometric series, ending in a boxed limit.",
+          "features": [
+            "multi-line derivation",
+            "\\color",
+            "\\boxed",
+            "\\lim"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "integrals-calculus",
+      "title": "Integrals and calculus",
+      "symbol": "function",
+      "summary": "Derivatives, partial derivatives and single, multiple and contour integrals.",
+      "examples": [
+        {
+          "file": "integrals-calculus/simple-area-under-a-parabola.tex",
+          "tier": "simple",
+          "title": "Area under a parabola",
+          "summary": "A definite integral with a thin space before the differential.",
+          "features": [
+            "\\int",
+            "limits",
+            "\\,dx"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "integrals-calculus/advanced-derivatives-and-integrals.tex",
+          "tier": "advanced",
+          "title": "Derivatives and integrals",
+          "summary": "The product rule, an iterated double integral over a triangle and Stokes' theorem.",
+          "features": [
+            "\\frac{d}{dx}",
+            "\\iint",
+            "\\oint",
+            "\\nabla",
+            "\\mathbf"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "integrals-calculus/showcase-gaussian-integral.tex",
+          "tier": "showcase",
+          "title": "The Gaussian integral",
+          "summary": "Squaring the integral and switching to polar coordinates, with each move annotated.",
+          "features": [
+            "multi-line derivation",
+            "polar coordinates",
+            "\\color",
+            "\\boxed",
+            "\\tfrac"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "matrices-arrays",
+      "title": "Matrices and arrays",
+      "symbol": "square.grid.3x3",
+      "summary": "Matrices with every bracket style, determinants and augmented arrays.",
+      "examples": [
+        {
+          "file": "matrices-arrays/simple-two-by-two.tex",
+          "tier": "simple",
+          "title": "A two-by-two matrix",
+          "summary": "A bracketed matrix and its determinant.",
+          "features": [
+            "bmatrix",
+            "\\det"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "matrices-arrays/advanced-general-and-augmented.tex",
+          "tier": "advanced",
+          "title": "General and augmented matrices",
+          "summary": "An m by n matrix with ellipses, a determinant and the augmented matrix of a linear system.",
+          "features": [
+            "pmatrix",
+            "vmatrix",
+            "\\ddots \\vdots",
+            "array with a rule"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "matrices-arrays/showcase-rotation-matrix.tex",
+          "tier": "showcase",
+          "title": "A quarter turn",
+          "summary": "A rotation matrix with colour-coded columns, applied to a vector with a boxed result.",
+          "features": [
+            "bmatrix",
+            "coloured entries",
+            "\\boxed",
+            "annotations"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "alignment",
+      "title": "Alignment environments",
+      "symbol": "text.alignleft",
+      "summary": "Multi-line equations aligned at chosen points with aligned, gathered, alignedat, split and align.",
+      "examples": [
+        {
+          "file": "alignment/simple-solving-for-x.tex",
+          "tier": "simple",
+          "title": "Solving for x",
+          "summary": "Three lines aligned at the equals sign.",
+          "features": [
+            "aligned",
+            "& alignment point"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "alignment/advanced-systems-and-expansions.tex",
+          "tier": "advanced",
+          "title": "Systems and expansions",
+          "summary": "A linear system aligned column by column with alignedat, and a split expansion inside gathered.",
+          "features": [
+            "alignedat",
+            "split",
+            "gathered",
+            "row spacing"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "alignment/showcase-doubling-time.tex",
+          "tier": "showcase",
+          "title": "Doubling time of savings",
+          "summary": "A numbered align derivation of the rule of 70, with the approximation and answer highlighted.",
+          "features": [
+            "align",
+            "\\tag",
+            "\\color",
+            "\\boxed",
+            "annotations"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "cases-piecewise",
+      "title": "Cases and piecewise functions",
+      "symbol": "arrow.triangle.branch",
+      "summary": "Functions defined by cases, with left or right braces.",
+      "examples": [
+        {
+          "file": "cases-piecewise/simple-absolute-value.tex",
+          "tier": "simple",
+          "title": "Absolute value",
+          "summary": "The absolute value as a two-case function.",
+          "features": [
+            "cases",
+            "\\text"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "cases-piecewise/advanced-parcel-postage.tex",
+          "tier": "advanced",
+          "title": "Parcel postage",
+          "summary": "A three-band postage price with dcases, and a divisibility rule with rcases.",
+          "features": [
+            "dcases",
+            "rcases",
+            "\\lceil \\rceil",
+            "\\pmod"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "cases-piecewise/showcase-collatz-orbit.tex",
+          "tier": "showcase",
+          "title": "A Collatz orbit",
+          "summary": "The Collatz map in colour-coded cases, followed by the orbit of 6 drawn with labelled arrows.",
+          "features": [
+            "cases",
+            "\\dfrac",
+            "\\xrightarrow",
+            "\\color",
+            "\\boxed"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "greek-symbols",
+      "title": "Greek letters and symbols",
+      "symbol": "character",
+      "summary": "Greek letters, their variants and the most used mathematical symbols.",
+      "examples": [
+        {
+          "file": "greek-symbols/simple-angular-motion.tex",
+          "tier": "simple",
+          "title": "Angular motion",
+          "summary": "A kinematics formula written with Greek letters.",
+          "features": [
+            "\\Delta",
+            "\\theta \\omega \\alpha",
+            "\\tfrac"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "greek-symbols/advanced-greek-alphabet.tex",
+          "tier": "advanced",
+          "title": "The Greek alphabet",
+          "summary": "Every lowercase Greek letter, the uppercase forms that differ from Latin, the variants and common symbols.",
+          "features": [
+            "array",
+            "lowercase and uppercase",
+            "\\var variants",
+            "symbols"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "greek-symbols/showcase-symbol-sheet.tex",
+          "tier": "showcase",
+          "title": "Symbol sheet",
+          "summary": "A categorised cheat sheet of operators, relations, set symbols and Greek letters, one colour per group.",
+          "features": [
+            "array",
+            "\\textbf",
+            "\\color",
+            "symbol groups"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "delimiters-sizing",
+      "title": "Delimiters and sizing",
+      "symbol": "parentheses",
+      "summary": "Brackets that grow with their content, manual sizes and size commands.",
+      "examples": [
+        {
+          "file": "delimiters-sizing/simple-squared-fraction.tex",
+          "tier": "simple",
+          "title": "A squared fraction",
+          "summary": "Parentheses that stretch around a fraction with \\left and \\right.",
+          "features": [
+            "\\left \\right",
+            "auto-sized parentheses"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "delimiters-sizing/advanced-bracket-zoo.tex",
+          "tier": "advanced",
+          "title": "Bracket zoo",
+          "summary": "Manual sizes, angle brackets with \\middle, norms, floor and ceiling, and an evaluation bar.",
+          "features": [
+            "\\big \\Big \\bigg \\Bigg",
+            "\\middle",
+            "\\lVert \\rVert",
+            "\\lfloor \\lceil",
+            "\\left."
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "delimiters-sizing/showcase-matching-pairs.tex",
+          "tier": "showcase",
+          "title": "Matching pairs",
+          "summary": "Nested brackets coloured pair by pair, a set with a stretching bar and the Cauchy-Schwarz inequality.",
+          "features": [
+            "\\Biggl \\Biggr",
+            "coloured delimiters",
+            "\\middle",
+            "\\boxed"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "accents-braces",
+      "title": "Accents and braces",
+      "symbol": "textformat.abc.dottedunderline",
+      "summary": "Hats, arrows, bars and dots over symbols, and labelled braces over or under terms.",
+      "examples": [
+        {
+          "file": "accents-braces/simple-vectors-and-conjugates.tex",
+          "tier": "simple",
+          "title": "Vectors and conjugates",
+          "summary": "A vector arrow, a double dot for acceleration and a bar for the complex conjugate.",
+          "features": [
+            "\\vec",
+            "\\ddot",
+            "\\bar"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "accents-braces/advanced-pairing-trick.tex",
+          "tier": "advanced",
+          "title": "The pairing trick",
+          "summary": "Underbrace and overbrace labels, wide accents and stacked symbols with overset and underset.",
+          "features": [
+            "\\underbrace \\overbrace",
+            "\\widehat \\widetilde",
+            "\\overrightarrow",
+            "\\overset \\underset"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "accents-braces/showcase-anatomy-of-a-taylor-series.tex",
+          "tier": "showcase",
+          "title": "Anatomy of a Taylor series",
+          "summary": "Each term of a Taylor expansion coloured and labelled with a brace.",
+          "features": [
+            "\\underbrace",
+            "\\overbrace",
+            "coloured labels",
+            "\\color"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "arrows-relations",
+      "title": "Arrows and relations",
+      "symbol": "arrow.right",
+      "summary": "Relation symbols, implication arrows and extensible arrows with labels.",
+      "examples": [
+        {
+          "file": "arrows-relations/simple-orders-and-maps.tex",
+          "tier": "simple",
+          "title": "Orders and maps",
+          "summary": "Inequalities, an implication and a function arrow.",
+          "features": [
+            "\\le",
+            "\\Rightarrow",
+            "\\colon \\to"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "arrows-relations/advanced-arrow-catalogue.tex",
+          "tier": "advanced",
+          "title": "Arrow catalogue",
+          "summary": "Labelled extensible arrows, mapping and equivalence relations, and a row of direction arrows.",
+          "features": [
+            "\\xrightarrow \\xleftarrow",
+            "\\mapsto",
+            "\\iff \\equiv \\cong",
+            "\\hookrightarrow"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "arrows-relations/showcase-sourdough-pipeline.tex",
+          "tier": "showcase",
+          "title": "Sourdough pipeline",
+          "summary": "A bread recipe as a chain of coloured, labelled extensible arrows, from starter to loaf.",
+          "features": [
+            "\\xrightarrow[below]{above}",
+            "\\xRightarrow",
+            "\\color",
+            "\\boxed"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "font-styles",
+      "title": "Font styles",
+      "symbol": "textformat",
+      "summary": "Blackboard bold, calligraphic, fraktur, script, bold and text fonts inside math.",
+      "examples": [
+        {
+          "file": "font-styles/simple-number-systems.tex",
+          "tier": "simple",
+          "title": "Number systems",
+          "summary": "The chain of number systems in blackboard bold.",
+          "features": [
+            "\\mathbb",
+            "\\subset"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "font-styles/advanced-font-specimen.tex",
+          "tier": "advanced",
+          "title": "Font specimen",
+          "summary": "The same letters in every math font command, labelled in typewriter text.",
+          "features": [
+            "\\mathbb \\mathcal \\mathfrak \\mathscr",
+            "\\boldsymbol",
+            "\\mathsf \\mathtt",
+            "\\texttt"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "font-styles/showcase-typographic-statements.tex",
+          "tier": "showcase",
+          "title": "Typographic statements",
+          "summary": "Mathematical statements where each font carries meaning, with the special fonts coloured.",
+          "features": [
+            "\\mathscr",
+            "\\mathfrak",
+            "\\mathcal",
+            "\\boldsymbol",
+            "\\textit",
+            "\\color"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "spacing-text",
+      "title": "Spacing and text",
+      "symbol": "textformat.size",
+      "summary": "Explicit spaces of every width and ordinary text mixed into formulas.",
+      "examples": [
+        {
+          "file": "spacing-text/simple-area-of-a-rectangle.tex",
+          "tier": "simple",
+          "title": "Area of a rectangle",
+          "summary": "Words inside a formula with \\text.",
+          "features": [
+            "\\text",
+            "\\times"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "spacing-text/advanced-spacing-ruler.tex",
+          "tier": "advanced",
+          "title": "Spacing ruler",
+          "summary": "Every spacing command side by side, from a negative thin space to a fixed two em gap.",
+          "features": [
+            "\\! \\, \\: \\;",
+            "\\quad \\qquad",
+            "\\hspace",
+            "\\texttt labels"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "spacing-text/showcase-cyclists-on-a-trail.tex",
+          "tier": "showcase",
+          "title": "Cyclists on a trail",
+          "summary": "A short word problem typeset in sentences and formulas, with each rider in their own colour.",
+          "features": [
+            "\\text with units",
+            "\\textbf",
+            "\\ spacing",
+            "\\color",
+            "\\boxed"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "colour-boxes",
+      "title": "Colour and boxes",
+      "symbol": "paintpalette",
+      "summary": "Coloured symbols, highlighted backgrounds and framed results.",
+      "examples": [
+        {
+          "file": "colour-boxes/simple-coloured-legs.tex",
+          "tier": "simple",
+          "title": "Coloured legs",
+          "summary": "The Pythagorean theorem with each leg in its own colour.",
+          "features": [
+            "\\color",
+            "grouping with braces"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "colour-boxes/advanced-box-styles.tex",
+          "tier": "advanced",
+          "title": "Box styles",
+          "summary": "Every box command next to the colour commands, with dark text set inside light fills.",
+          "features": [
+            "\\boxed",
+            "\\colorbox",
+            "\\fcolorbox",
+            "\\textcolor",
+            "\\color"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "colour-boxes/showcase-factoring-step-by-step.tex",
+          "tier": "showcase",
+          "title": "Factoring step by step",
+          "summary": "A quadratic factored in three steps, with each changed term highlighted on a soft fill.",
+          "features": [
+            "\\colorbox",
+            "\\fcolorbox",
+            "soft fills",
+            "annotations",
+            "multi-line derivation"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "physics",
+      "title": "Physics",
+      "symbol": "atom",
+      "summary": "Laws of physics with vectors, operators and bra-ket notation.",
+      "examples": [
+        {
+          "file": "physics/simple-gravitation.tex",
+          "tier": "simple",
+          "title": "Gravitation",
+          "summary": "Newton's law of gravitation.",
+          "features": [
+            "\\frac",
+            "subscripts"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "physics/advanced-maxwell-equations.tex",
+          "tier": "advanced",
+          "title": "Maxwell's equations",
+          "summary": "The four field equations in differential form, aligned in two columns.",
+          "features": [
+            "aligned with two columns",
+            "\\nabla \\cdot \\times",
+            "\\mathbf",
+            "\\partial"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "physics/showcase-particle-in-a-box.tex",
+          "tier": "showcase",
+          "title": "Particle in a box",
+          "summary": "Eigenstates and energies of a quantum particle in a box, with the quantum number highlighted.",
+          "features": [
+            "bra-ket",
+            "\\hat \\hbar",
+            "\\color",
+            "\\boxed",
+            "multi-line derivation"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "statistics-probability",
+      "title": "Statistics and probability",
+      "symbol": "chart.bar",
+      "summary": "Means, distributions, expectations and conditional probability.",
+      "examples": [
+        {
+          "file": "statistics-probability/simple-sample-mean.tex",
+          "tier": "simple",
+          "title": "Sample mean",
+          "summary": "The mean of n observations.",
+          "features": [
+            "\\bar",
+            "\\sum"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "statistics-probability/advanced-distributions.tex",
+          "tier": "advanced",
+          "title": "Distributions",
+          "summary": "The binomial and normal distributions, an expectation and the variance identity.",
+          "features": [
+            "\\binom",
+            "\\exp",
+            "\\mathbb{E}",
+            "\\operatorname",
+            "\\mid"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "statistics-probability/showcase-owl-detector.tex",
+          "tier": "showcase",
+          "title": "The owl detector",
+          "summary": "Bayes' theorem applied to a bird-call app: how likely is a rare owl when the app raises an alert?",
+          "features": [
+            "Bayes' theorem",
+            "\\underbrace labels",
+            "\\color",
+            "\\boxed",
+            "multi-line derivation"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "logic-sets",
+      "title": "Logic and set theory",
+      "symbol": "circle.lefthalf.filled",
+      "summary": "Quantifiers, connectives, set-builder notation, truth tables and proof trees.",
+      "examples": [
+        {
+          "file": "logic-sets/simple-union.tex",
+          "tier": "simple",
+          "title": "Union of two sets",
+          "summary": "Set-builder notation for a union.",
+          "features": [
+            "\\cup",
+            "\\{ \\mid \\}",
+            "\\lor"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "logic-sets/advanced-laws-and-truth-tables.tex",
+          "tier": "advanced",
+          "title": "Laws and truth tables",
+          "summary": "De Morgan's laws, the epsilon-N definition of a limit and a truth table for implication.",
+          "features": [
+            "\\neg \\land \\lor",
+            "\\forall \\exists",
+            "\\overline",
+            "array with \\hline",
+            "\\top \\bot"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "logic-sets/showcase-proof-tree-and-power-set.tex",
+          "tier": "showcase",
+          "title": "Proof tree and power set",
+          "summary": "A natural-deduction proof that conjunction commutes, and the power set of a three-element set.",
+          "features": [
+            "proof tree with \\dfrac",
+            "rule labels",
+            "\\mathcal{P}",
+            "\\color",
+            "\\boxed"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "computer-science",
+      "title": "Computer science",
+      "symbol": "cpu",
+      "summary": "Asymptotic notation, recurrences and algorithms laid out as arrays.",
+      "examples": [
+        {
+          "file": "computer-science/simple-merge-sort-recurrence.tex",
+          "tier": "simple",
+          "title": "Merge sort recurrence",
+          "summary": "The divide-and-conquer recurrence of merge sort and its big-O solution.",
+          "features": [
+            "big-O",
+            "\\left( \\right)",
+            "\\log"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "computer-science/advanced-growth-rates.tex",
+          "tier": "advanced",
+          "title": "Growth rates",
+          "summary": "A hierarchy of complexity classes, the definition of big-Theta and a halving sum.",
+          "features": [
+            "\\subset chain",
+            "\\Theta",
+            "\\exists \\forall",
+            "\\lfloor \\rfloor"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "computer-science/showcase-euclid-algorithm.tex",
+          "tier": "showcase",
+          "title": "Euclid's algorithm",
+          "summary": "Pseudocode for the greatest common divisor set as an array, beside a trace table of one run.",
+          "features": [
+            "algorithm in array form",
+            "\\hline",
+            "\\leftarrow \\bmod",
+            "\\color",
+            "\\boxed"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "chemistry",
+      "title": "Chemistry-style notation",
+      "symbol": "flask",
+      "summary": "Reactions, equilibria, isotopes and charges written with upright element symbols, without mhchem.",
+      "examples": [
+        {
+          "file": "chemistry/simple-making-water.tex",
+          "tier": "simple",
+          "title": "Making water",
+          "summary": "A balanced reaction with upright element symbols.",
+          "features": [
+            "\\mathrm",
+            "\\longrightarrow",
+            "subscripts"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "chemistry/advanced-equilibrium-and-decay.tex",
+          "tier": "advanced",
+          "title": "Equilibrium and decay",
+          "summary": "An equilibrium with conditions on the arrows, its equilibrium constant, a beta decay and a half-reaction.",
+          "features": [
+            "\\xrightleftharpoons",
+            "isotope notation",
+            "charges",
+            "states of matter"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "chemistry/showcase-burning-propane.tex",
+          "tier": "showcase",
+          "title": "Burning propane",
+          "summary": "A balanced combustion with colour-coded coefficients and the reaction enthalpy worked out to a boxed value.",
+          "features": [
+            "coloured coefficients",
+            "\\Delta H^{\\circ}",
+            "units",
+            "\\boxed",
+            "multi-line derivation"
+          ],
+          "darkSafe": true
+        }
+      ]
+    },
+    {
+      "id": "commutative-diagrams",
+      "title": "Commutative diagrams",
+      "symbol": "arrow.triangle.swap",
+      "summary": "Grids of objects and labelled arrows with the CD environment.",
+      "examples": [
+        {
+          "file": "commutative-diagrams/simple-commuting-square.tex",
+          "tier": "simple",
+          "title": "A commuting square",
+          "summary": "Four objects and four labelled arrows.",
+          "features": [
+            "CD",
+            "@>>> @VVV",
+            "arrow labels"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "commutative-diagrams/advanced-short-exact-sequences.tex",
+          "tier": "advanced",
+          "title": "Map of exact sequences",
+          "summary": "Two short exact sequences joined by vertical maps, with empty cells and an equality.",
+          "features": [
+            "CD",
+            "@. empty cell",
+            "@= equality",
+            "primed labels"
+          ],
+          "darkSafe": true
+        },
+        {
+          "file": "commutative-diagrams/showcase-change-of-basis.tex",
+          "tier": "showcase",
+          "title": "Change of basis",
+          "summary": "A linear map and its matrix connected by coordinate isomorphisms, with the commuting identity boxed.",
+          "features": [
+            "CD",
+            "coloured labels",
+            "labels on both sides",
+            "\\boxed"
+          ],
+          "darkSafe": true
+        }
+      ]
+    }
+  ]
+}
