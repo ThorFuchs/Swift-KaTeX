@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ThorFuchs/Swift-KaTeX/actions/workflows/ci.yml/badge.svg)](https://github.com/ThorFuchs/Swift-KaTeX/actions/workflows/ci.yml)
 [![Swift 6.4](https://img.shields.io/badge/Swift-6.4-orange.svg)](https://www.swift.org)
-[![Platforms](https://img.shields.io/badge/platforms-macOS%2014%20%7C%20iOS%2017%20%7C%20visionOS%201%20%7C%20Linux-lightgrey.svg)](#requirements)
+[![Platforms](https://img.shields.io/badge/platforms-macOS%2015%20%7C%20iOS%2018%20%7C%20visionOS%202%20%7C%20Linux-lightgrey.svg)](#requirements)
 [![Swift Package Manager](https://img.shields.io/badge/SwiftPM-compatible-brightgreen.svg)](#installation)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -45,7 +45,7 @@ and add the `KaTeX` product to your target. For a SwiftPM package:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/ThorFuchs/Swift-KaTeX.git", from: "0.6.0"),
+    .package(url: "https://github.com/ThorFuchs/Swift-KaTeX.git", from: "0.7.0"),
 ],
 targets: [
     .target(name: "YourTarget", dependencies: [.product(name: "KaTeX", package: "Swift-KaTeX")]),

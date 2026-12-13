@@ -9,8 +9,8 @@ authors:
 repository-code: https://github.com/ThorFuchs/Swift-KaTeX
 url: https://swiftpackageindex.com/ThorFuchs/Swift-KaTeX
 license: Apache-2.0
-version: 0.6.0
-date-released: 2026-12-12
+version: 0.7.0
+date-released: 2026-12-13
 keywords:
   - swift
   - swiftui
